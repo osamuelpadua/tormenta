@@ -46,7 +46,7 @@ Personagens ficam no perfil deste navegador. Limpar os dados do site remove a ba
 
 Em Poderes e Magias, alterne entre o repertório do personagem e a biblioteca completa. Combine filtros, consulte detalhes e use **Ver no livro** para abrir a fonte com destaque e zoom. Voltar preserva a pesquisa e a posição da lista. Itens do inventário e outras referências identificadas também permitem consultar sua descrição no PDF.
 
-No celular e em tablets de até 900 px, use as cinco áreas na barra inferior. O menu no canto superior direito reúne livro, histórico, backups e ajuda. Na Ficha, os atalhos levam diretamente a perícias, ataques, detalhes e anotações. Os botões de PV e PM mostram a ação antes de abrir a prévia.
+No celular e em tablets de até 900 px, a barra inferior reúne as cinco áreas da ficha e o botão **Mais**, com atalhos para livro, mapas, histórico e dados. Use os atalhos no início da Ficha para chegar a perícias, ataques, detalhes e anotações. No Inventário, vá direto ao equipamento, à mochila ou aos itens guardados.
 
 ## Mapas de campanha
 

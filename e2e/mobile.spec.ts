@@ -94,9 +94,12 @@ for (const width of [320, 390, 600, 768, 900, 1024, 1440]) {
     }
     if (width <= 900) {
       await touchTarget(page.locator('[data-item-name="Marreta certeira"]'));
-      await page
-        .getByRole("button", { name: "Abrir ferramentas", exact: true })
-        .tap();
+      const tools = nav.getByRole("button", {
+        name: "Abrir ferramentas",
+        exact: true,
+      });
+      await touchTarget(tools);
+      await tools.tap();
       await dialogFits(page);
       await expect(page.getByRole("dialog")).toContainText(
         "Livro de referência",
@@ -155,6 +158,16 @@ test("celular: atalhos, dano, histórico e inventário funcionam com toque", asy
     .locator(".mobile-nav")
     .getByRole("button", { name: "Inventário", exact: true })
     .tap();
+  const shortcuts = page.getByRole("navigation", {
+    name: "Atalhos do inventário",
+  });
+  await shortcuts.getByRole("button", { name: "Guardados", exact: true }).tap();
+  await expect(page.locator(".inv-chest > summary")).toBeFocused();
+  await expect(page.locator(".inv-chest")).toHaveAttribute("open", "");
+  await shortcuts.getByRole("button", { name: "Mochila", exact: true }).tap();
+  await expect(
+    page.getByRole("region", { name: "Mochila", exact: true }),
+  ).toBeFocused();
   await page.locator('[data-item-name="Machado de guerra"]').tap();
   await dialogFits(page);
   await page.getByRole("button", { name: "Editar item" }).tap();

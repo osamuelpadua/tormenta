@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from "react";
+import { useRef, useState, type ReactNode } from "react";
 import {
   Archive,
   Backpack,
@@ -83,6 +83,13 @@ export function Inventory({
   const [picking, setPicking] = useState<SlotKind>();
   const [query, setQuery] = useState("");
   const [searching, setSearching] = useState(false);
+  const equipmentPanel = useRef<HTMLElement>(null);
+  const packPanel = useRef<HTMLElement>(null);
+  const chest = useRef<HTMLDetailsElement>(null);
+  const jumpTo = (section: HTMLElement | null) => {
+    section?.scrollIntoView({ block: "start" });
+    section?.focus({ preventScroll: true });
+  };
   const items = c.inventory.filter(owned);
   const wielded = items
     .filter((i) => i.state === "wielded")
@@ -112,8 +119,41 @@ export function Inventory({
         </button>
         <LoadBar load={d.load.total} capacity={d.capacity.total} />
       </div>
+      <nav className="inventory-shortcuts" aria-label="Atalhos do inventário">
+        <button
+          className="button small"
+          onClick={() => jumpTo(equipmentPanel.current)}
+        >
+          <Shield size={16} /> Equipamento
+        </button>
+        <button
+          className="button small"
+          onClick={() => jumpTo(packPanel.current)}
+        >
+          <Backpack size={16} /> Mochila
+        </button>
+        <button
+          className="button small"
+          onClick={() => {
+            if (chest.current) chest.current.open = true;
+            jumpTo(chest.current?.querySelector("summary") ?? null);
+          }}
+        >
+          <Archive size={16} /> Guardados
+        </button>
+        {owner && (
+          <button className="button small primary" onClick={onAdd}>
+            <Plus size={16} /> Novo item
+          </button>
+        )}
+      </nav>
       <div className="inv-layout">
-        <section className="inv-body" aria-label="Equipamento no corpo">
+        <section
+          className="inv-body"
+          ref={equipmentPanel}
+          tabIndex={-1}
+          aria-label="Equipamento no corpo"
+        >
           <h2 className="inv-heading">
             <Shield size={17} />
             Equipamento
@@ -210,7 +250,12 @@ export function Inventory({
             </div>
           )}
         </section>
-        <section className="inv-pack" aria-label="Mochila">
+        <section
+          className="inv-pack"
+          ref={packPanel}
+          tabIndex={-1}
+          aria-label="Mochila"
+        >
           <h2 className="inv-heading">
             <Backpack size={17} />
             Mochila
@@ -264,7 +309,11 @@ export function Inventory({
               Nenhum item na mochila com esse nome.
             </p>
           )}
-          <details className="inv-chest" open={!!query && stored.length > 0}>
+          <details
+            className="inv-chest"
+            ref={chest}
+            open={!!query && stored.length > 0}
+          >
             <summary>
               <Archive size={17} />
               Guardados

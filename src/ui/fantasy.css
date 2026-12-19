@@ -917,20 +917,6 @@ main {
   border-color: #785640;
   background: linear-gradient(140deg, #332820, #1b1d18 65%);
 }
-.battle-heading {
-  display: flex;
-  align-items: center;
-  gap: 11px;
-  margin: -2px 0 18px;
-  padding: 0 0 16px;
-  border-bottom: 1px solid #81613b55;
-  color: #d2a772;
-}
-.battle-heading span {
-  font-family: var(--serif);
-  font-size: 11px;
-  letter-spacing: 0.08em;
-}
 .turn-panel .panel-heading {
   border: 0;
   padding-bottom: 0;
@@ -1835,12 +1821,6 @@ input[type="radio"] {
   }
   .action-slots > div {
     padding: 10px;
-  }
-  .battle-heading {
-    margin-bottom: 14px;
-  }
-  .battle-heading span {
-    font-size: 10px;
   }
   .inventory-table {
     grid-template-columns: repeat(2, minmax(0, 1fr));

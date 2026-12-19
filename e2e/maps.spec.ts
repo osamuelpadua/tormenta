@@ -159,7 +159,7 @@ test("atlas mobile: menu, pinça, pan, marcação touch e formulários acessíve
     await page
       .getByRole("button", { name: "Abrir ferramentas", exact: true })
       .tap();
-    await page.getByRole("button", { name: /Mapas Explore territórios/ }).tap();
+    await page.getByRole("button", { name: "Mapas", exact: true }).tap();
     await page
       .getByRole("button", { name: "Abrir Aethelgard", exact: true })
       .tap();

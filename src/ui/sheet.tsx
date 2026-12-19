@@ -90,22 +90,6 @@ export function Sheet({
   );
   return (
     <>
-      <Resources onResource={onResource} />
-      <ExperienceBar onEvolve={onEvolve} />
-      <div className="attribute-grid">
-        {ATTRIBUTES.map((a) => {
-          return (
-            <Calculation
-              key={a.id}
-              label={a.name}
-              value={d.attributes[a.id]}
-              signed
-              compact
-              icon={<EntityIcon name={a.name} size={24} />}
-            />
-          );
-        })}
-      </div>
       <nav className="sheet-shortcuts" aria-label="Atalhos da ficha">
         {[
           ["sheet-skills", "Perícias"],
@@ -125,6 +109,20 @@ export function Sheet({
           </button>
         ))}
       </nav>
+      <Resources onResource={onResource} />
+      <ExperienceBar onEvolve={onEvolve} />
+      <div className="attribute-grid">
+        {ATTRIBUTES.map((a) => (
+          <Calculation
+            key={a.id}
+            label={a.name}
+            value={d.attributes[a.id]}
+            signed
+            compact
+            icon={<EntityIcon name={a.name} size={24} />}
+          />
+        ))}
+      </div>
       <div className="sheet-layout">
         <div className="stack">
           <section
@@ -184,6 +182,26 @@ export function Sheet({
                 </button>
               ))}
             </div>
+            {!skills.length && (
+              <div className="sheet-skill-empty">
+                <p>
+                  {query
+                    ? "Nenhuma perícia com esse nome."
+                    : filter === "favorites"
+                      ? "Você ainda não tem perícias favoritas."
+                      : "Nenhuma perícia treinada."}
+                </p>
+                <button
+                  className="button small"
+                  onClick={() => {
+                    setQuery("");
+                    setFilter("all");
+                  }}
+                >
+                  Ver todas as perícias
+                </button>
+              </div>
+            )}
             <div className="table-legend">
               <span>
                 <i className="training-dot trained" />

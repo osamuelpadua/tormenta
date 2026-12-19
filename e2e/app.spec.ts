@@ -124,6 +124,9 @@ test("combate, dano, desfazer, evolução, backup e retorno offline", async ({
   await page
     .getByRole("button", { name: "Iniciar combate", exact: true })
     .click();
+  await expect(
+    page.getByText("Aguardando seu turno", { exact: true }),
+  ).toBeVisible();
   await page
     .getByRole("button", { name: "Iniciar meu turno", exact: true })
     .click();

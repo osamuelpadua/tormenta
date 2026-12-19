@@ -85,6 +85,7 @@ import "./ui/fantasy.css";
 import "./ui/entity-icon.css";
 import "./ui/controls.css";
 import "./ui/book.css";
+import "./ui/mobile-workspace.css";
 import { EntityIcon } from "./ui/entity-icon";
 import {
   InstallDialog,
@@ -296,7 +297,42 @@ export default function App() {
           className="mobile-tools-dialog"
           onClose={close}
         >
-          <div className="mobile-tools-list">
+          <div
+            className="mobile-tools-quick"
+            role="group"
+            aria-label="Atalhos de ferramentas"
+          >
+            <button onClick={() => openBook(17)}>
+              <BookOpen size={23} />
+              <span>Livro de referência</span>
+            </button>
+            <button
+              onClick={() => {
+                close();
+                setTab("maps");
+              }}
+            >
+              <MapIcon size={23} />
+              <span>Mapas</span>
+            </button>
+            {c && (
+              <button onClick={() => setModal({ kind: "history" })}>
+                <History size={23} />
+                <span>Histórico da aventura</span>
+              </button>
+            )}
+            {c && (
+              <button onClick={() => setModal({ kind: "dice" })}>
+                <Dices size={23} />
+                <span>Rolador de dados</span>
+              </button>
+            )}
+          </div>
+          <div
+            className="mobile-tools-list"
+            role="group"
+            aria-label="Personagens e preferências"
+          >
             {backend && (
               <>
                 <button
@@ -325,37 +361,6 @@ export default function App() {
                   <ArrowRight size={17} />
                 </button>
               </>
-            )}
-            <button
-              onClick={() => {
-                close();
-                setTab("maps");
-              }}
-            >
-              <MapIcon size={22} />
-              <span>
-                <strong>Mapas</strong>
-                <small>Explore territórios e registre seus locais</small>
-              </span>
-              <ArrowRight size={17} />
-            </button>
-            <button onClick={() => openBook(17)}>
-              <BookOpen size={22} />
-              <span>
-                <strong>Livro de referência</strong>
-                <small>Consulte regras no PDF original</small>
-              </span>
-              <ArrowRight size={17} />
-            </button>
-            {c && (
-              <button onClick={() => setModal({ kind: "history" })}>
-                <History size={22} />
-                <span>
-                  <strong>Histórico da aventura</strong>
-                  <small>Rolagens, alterações e desfazer</small>
-                </span>
-                <ArrowRight size={17} />
-              </button>
             )}
             <button onClick={() => setModal({ kind: "backup" })}>
               <Download size={22} />
@@ -392,6 +397,14 @@ export default function App() {
               <ArrowRight size={17} />
             </button>
           </div>
+          <p className="mobile-tools-status">
+            <HardDrive size={16} />
+            {sync.session
+              ? syncLabel(sync, pending)
+              : online
+                ? "Fichas salvas neste dispositivo"
+                : "Sem conexão · fichas salvas neste dispositivo"}
+          </p>
         </Modal>
       );
     if (modal.kind === "install")
@@ -560,7 +573,16 @@ export default function App() {
       }
       data-combat-active={c?.combat.active || undefined}
     >
-      <a className="skip-link" href="#main-content">
+      <a
+        className="skip-link"
+        href="#main-content"
+        onClick={(event) => {
+          event.preventDefault();
+          const main = document.getElementById("main-content");
+          main?.scrollIntoView({ block: "start" });
+          main?.focus({ preventScroll: true });
+        }}
+      >
         Ir para o conteúdo
       </a>
       <aside className="sidebar">
@@ -775,14 +797,6 @@ export default function App() {
                 </button>
               </>
             )}
-            <button
-              className="mobile-backup icon-button"
-              aria-label="Abrir ferramentas"
-              aria-haspopup="dialog"
-              onClick={() => setModal({ kind: "tools" })}
-            >
-              <Menu size={22} />
-            </button>
           </div>
         </header>
         {(offlineReady || needRefresh) && (
@@ -823,7 +837,7 @@ export default function App() {
               onInstall={requestInstall}
             />
           ))}
-        <main id="main-content">
+        <main id="main-content" tabIndex={-1}>
           {characters === undefined ? (
             <div className="loading-state">
               <img src="/icon.svg" alt="" />
@@ -867,7 +881,6 @@ export default function App() {
             <>
               <div className="page-heading">
                 <div>
-                  <span className="eyebrow">SEU DIÁRIO DE AVENTURAS</span>
                   <h1>{nav.name}</h1>
                   <p>{nav.description}</p>
                 </div>
@@ -954,6 +967,7 @@ export default function App() {
               ))}
               {tab === "sheet" && (
                 <Sheet
+                  key={c.id}
                   onResource={onResource}
                   onAttack={onAttack}
                   onCondition={onCondition}
@@ -964,6 +978,7 @@ export default function App() {
               )}{" "}
               {tab === "combat" && (
                 <Combat
+                  key={c.id}
                   onResource={onResource}
                   onAttack={onAttack}
                   onCondition={onCondition}
@@ -982,6 +997,7 @@ export default function App() {
               )}{" "}
               {tab === "inventory" && (
                 <Inventory
+                  key={c.id}
                   onItem={(item) => setModal({ kind: "item", item })}
                   onUse={(item) =>
                     setModal({ kind: "item", item, consume: true })
@@ -1019,6 +1035,20 @@ export default function App() {
               <span>{n.name}</span>
             </button>
           ))}
+          <button
+            className={tab === "maps" || tab === "campaigns" ? "active" : ""}
+            aria-label="Abrir ferramentas"
+            aria-haspopup="dialog"
+            aria-expanded={modal?.kind === "tools"}
+            onClick={(event) => {
+              // Safari does not focus a tapped button before opening the dialog.
+              event.currentTarget.focus({ preventScroll: true });
+              setModal({ kind: "tools" });
+            }}
+          >
+            <Menu size={21} />
+            <span>Mais</span>
+          </button>
         </nav>
       </div>
       {toast && (

@@ -329,6 +329,16 @@ export function Combat({
   const [initiative, setInitiative] = useState(d.skills.iniciativa?.total ?? 0);
   const [sustain, setSustain] = useState<string[]>([]);
   const [cursor, setCursor] = useState(c.combat.initiative);
+  const phase = !c.combat.active
+    ? "Fora de combate"
+    : c.combat.phase === "turn"
+      ? "Seu turno está em andamento"
+      : c.combat.phase === "after"
+        ? "Seu turno terminou"
+        : "Aguardando seu turno";
+  const blocked = d.conditions.some((condition) =>
+    ["atordoado", "paralisado", "surpreendido"].includes(condition),
+  );
   const powers = characterEntries(c)
     .filter(
       (e) =>
@@ -343,14 +353,6 @@ export function Combat({
       <div className="combat-layout">
         <div className="stack">
           <section className="panel turn-panel">
-            <div className="battle-heading" aria-hidden="true">
-              <Swords size={26} strokeWidth={1.3} />
-              <span>
-                {c.combat.active
-                  ? "A BATALHA CONTINUA"
-                  : "PREPARE-SE PARA A BATALHA"}
-              </span>
-            </div>
             <div className="panel-heading">
               <h3>
                 <Clock3 size={17} />
@@ -362,6 +364,11 @@ export function Combat({
                   : "Fora de combate"}
               </Pill>
             </div>
+            {c.combat.active && (
+              <p className="combat-phase" role="status">
+                {phase}
+              </p>
+            )}
             {!c.combat.active ? (
               <div className="combat-start">
                 <p>
@@ -409,7 +416,18 @@ export function Combat({
                       <button
                         key={action}
                         className="button small"
-                        disabled={c.combat.phase !== "turn"}
+                        disabled={
+                          c.combat.phase !== "turn" ||
+                          blocked ||
+                          (action === "padrao" && !c.combat.standard) ||
+                          (action === "movimento" &&
+                            !c.combat.movement &&
+                            !c.combat.standard) ||
+                          (action === "completa" &&
+                            (!c.combat.standard ||
+                              !c.combat.movement ||
+                              d.conditions.includes("enjoado")))
+                        }
                         onClick={() =>
                           void commit({
                             type: "action",
@@ -423,10 +441,19 @@ export function Combat({
                     ),
                   )}
                 </div>
-                <small className="muted">
-                  Uma ação padrão pode ser convertida em movimento. A completa
-                  usa ambas.
-                </small>
+                {blocked ? (
+                  <p className="muted">
+                    Uma condição impede ações neste turno.
+                  </p>
+                ) : (
+                  <details className="combat-action-help">
+                    <summary>Como funcionam as ações</summary>
+                    <p>
+                      Uma ação padrão pode ser convertida em movimento. A ação
+                      completa usa as duas.
+                    </p>
+                  </details>
+                )}
                 {c.combat.phase === "before" && (
                   <>
                     {c.effects
