@@ -901,12 +901,16 @@ main {
   outline: 0;
   border: 0;
   background: transparent;
-  width: 100%;
+  flex: 1;
+  min-width: 0;
   font-size: 13px;
 }
 .searchbox button {
   padding: 0;
   display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
   color: var(--muted);
 }
 .skills-toolbar select {
@@ -1487,6 +1491,7 @@ main {
 .modal-heading h2 {
   font-size: 29px;
   line-height: 1.3;
+  text-wrap: balance;
 }
 .modal-heading .eyebrow {
   display: block;
@@ -1507,6 +1512,15 @@ main {
   padding: 17px 27px;
   background: var(--surface);
   border-top: 1px solid var(--line);
+  flex: none;
+}
+.modal-footer > .button,
+.power-title {
+  min-width: 0;
+  text-wrap: balance;
+}
+.modal-footer > .button > svg,
+.book-entry-link > svg {
   flex: none;
 }
 .modal-footer .muted {
@@ -1612,12 +1626,13 @@ main {
   font-size: 13px;
 }
 .source-text {
-  white-space: pre-wrap;
+  white-space: pre-line;
   font-size: 13px;
   line-height: 1.8;
   color: var(--muted);
   margin: 15px 0;
-  overflow-wrap: anywhere;
+  overflow-wrap: break-word;
+  text-wrap: pretty;
 }
 .source-details {
   border: 1px solid var(--line);

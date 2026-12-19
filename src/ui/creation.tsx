@@ -1,5 +1,6 @@
 import { useMemo, useState, useLayoutEffect, useRef } from "react";
 import { EntityIcon } from "./entity-icon";
+import { readingText } from "./reading-text";
 import {
   BookEntryButton,
   BookSubjectButton,
@@ -1249,7 +1250,9 @@ export function CharacterWizard({
                 {c.originId && (
                   <>
                     <p className="source-text">
-                      {ENTRY_MAP.get(c.originId)?.description}
+                      {readingText(
+                        ENTRY_MAP.get(c.originId)?.description ?? "",
+                      )}
                     </p>
                     {ENTRY_MAP.get(c.originId) && (
                       <BookEntryButton entry={ENTRY_MAP.get(c.originId)!} />
@@ -1291,7 +1294,7 @@ export function CharacterWizard({
               {c.deityId ? (
                 <>
                   <p className="source-text">
-                    {ENTRY_MAP.get(c.deityId)?.description}
+                    {readingText(ENTRY_MAP.get(c.deityId)?.description ?? "")}
                   </p>
                   {ENTRY_MAP.get(c.deityId) && (
                     <BookEntryButton entry={ENTRY_MAP.get(c.deityId)!} />

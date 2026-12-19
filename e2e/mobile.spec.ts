@@ -337,7 +337,9 @@ test("320px: ferramentas abrem o livro com navegação e zoom utilizáveis", asy
   await expect(page.locator(".book-pdf canvas")).toBeVisible();
   await dialogFits(page);
   const controls = await page
-    .locator(".reader-pagination button:visible, .reader-float:visible")
+    .locator(
+      ".reader-pagination button, .reader-page-control input, .reader-float:visible",
+    )
     .evaluateAll((els) =>
       els.map((el) => {
         const r = el.getBoundingClientRect();
@@ -345,6 +347,7 @@ test("320px: ferramentas abrem o livro com navegação e zoom utilizáveis", asy
           name: el.getAttribute("aria-label") || el.textContent,
           left: r.left,
           right: r.right,
+          width: r.width,
           height: r.height,
         };
       }),
@@ -354,12 +357,44 @@ test("320px: ferramentas abrem o livro com navegação e zoom utilizáveis", asy
     expect(control.left, String(control.name)).toBeGreaterThanOrEqual(0);
     expect(control.right, String(control.name)).toBeLessThanOrEqual(320);
     expect(control.height, String(control.name)).toBeGreaterThanOrEqual(44);
+    expect(control.width, String(control.name)).toBeGreaterThanOrEqual(44);
   }
-  await page.getByLabel("Página do livro").fill("32");
-  await page.getByLabel("Página do livro").press("Enter");
+  const number = page.getByLabel("Página do livro");
+  const go = page.getByRole("button", {
+    name: "Ir para a página",
+    exact: true,
+  });
+  const previous = page.getByRole("button", { name: "Anterior", exact: true });
+  const next = page.getByRole("button", { name: "Próxima", exact: true });
+  await number.tap();
+  expect(
+    await number.evaluate((el: HTMLInputElement) => [
+      el.selectionStart,
+      el.selectionEnd,
+    ]),
+  ).toEqual([0, 2]);
+  await number.press("Backspace");
+  await expect(number).toHaveValue("");
+  await page.keyboard.insertText("32");
+  await go.tap();
   await expect(page.locator(".book-pdf-text")).toContainText("Classes");
-  await page.getByRole("button", { name: "Próxima", exact: true }).tap();
-  await expect(page.getByLabel("Página do livro")).toHaveValue("33");
+  await expect(number).not.toBeFocused();
+  await number.tap();
+  await page.keyboard.insertText("110");
+  await next.tap();
+  await expect(number).toHaveValue("33");
+  await next.tap();
+  await previous.tap();
+  await expect(page.locator(".book-pdf canvas")).toHaveAttribute(
+    "aria-label",
+    /Página 33 /,
+  );
+  await number.fill("999");
+  await go.tap();
+  await expect(page.getByRole("alert")).toContainText("401");
+  await number.press("Escape");
+  await expect(number).toHaveValue("33");
+  await expect(page.getByRole("dialog")).toBeVisible();
   await page.keyboard.press("Escape");
   await page
     .getByRole("button", { name: "Abrir ferramentas", exact: true })

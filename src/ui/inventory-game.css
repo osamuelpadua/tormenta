@@ -172,8 +172,11 @@
 .inv-slot small {
   max-width: calc(var(--inv-slot) + 10px);
   overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  text-align: center;
+  text-wrap: balance;
   font-size: 11px;
   line-height: 1.2;
 }
@@ -190,9 +193,7 @@
 .inv-slot.filled .inv-slot-frame,
 .inv-tile-frame {
   border: 1px solid #8a7245;
-  background:
-    radial-gradient(circle at 50% 38%, #3a3322, #171a14 70%),
-    #171a14;
+  background: radial-gradient(circle at 50% 38%, #3a3322, #171a14 70%), #171a14;
   box-shadow:
     inset 0 0 0 2px #0e110d,
     inset 0 0 14px #000a,
@@ -267,6 +268,7 @@
   -webkit-line-clamp: 2;
   -webkit-box-orient: vertical;
   overflow: hidden;
+  text-wrap: balance;
 }
 .inv-qty {
   position: absolute;
@@ -611,11 +613,7 @@
   border-radius: 6px;
   background:
     radial-gradient(ellipse at 50% 0%, #e0c58e14, transparent 60%),
-    repeating-linear-gradient(
-      45deg,
-      #ffffff03 0 2px,
-      transparent 2px 5px
-    ),
+    repeating-linear-gradient(45deg, #ffffff03 0 2px, transparent 2px 5px),
     linear-gradient(180deg, #1d1f18, #121410);
   box-shadow:
     inset 0 0 0 1px #0b0c09,
@@ -781,10 +779,30 @@
   border: 1px solid #0a0b08;
   border-radius: 7px;
   background:
-    radial-gradient(circle at 6px 6px, #cdb17a 1.3px, #3a2f1c 2.2px, transparent 2.8px),
-    radial-gradient(circle at calc(100% - 6px) 6px, #cdb17a 1.3px, #3a2f1c 2.2px, transparent 2.8px),
-    radial-gradient(circle at 6px calc(100% - 6px), #cdb17a 1.3px, #3a2f1c 2.2px, transparent 2.8px),
-    radial-gradient(circle at calc(100% - 6px) calc(100% - 6px), #cdb17a 1.3px, #3a2f1c 2.2px, transparent 2.8px),
+    radial-gradient(
+      circle at 6px 6px,
+      #cdb17a 1.3px,
+      #3a2f1c 2.2px,
+      transparent 2.8px
+    ),
+    radial-gradient(
+      circle at calc(100% - 6px) 6px,
+      #cdb17a 1.3px,
+      #3a2f1c 2.2px,
+      transparent 2.8px
+    ),
+    radial-gradient(
+      circle at 6px calc(100% - 6px),
+      #cdb17a 1.3px,
+      #3a2f1c 2.2px,
+      transparent 2.8px
+    ),
+    radial-gradient(
+      circle at calc(100% - 6px) calc(100% - 6px),
+      #cdb17a 1.3px,
+      #3a2f1c 2.2px,
+      transparent 2.8px
+    ),
     radial-gradient(circle at 50% 42%, #2e281b, #0e100c 74%);
   box-shadow:
     inset 0 0 0 2px #6e5a35,
@@ -797,9 +815,21 @@
   color: #6a5f48;
   background:
     radial-gradient(circle at 6px 6px, #7d6a45 1.2px, transparent 2.4px),
-    radial-gradient(circle at calc(100% - 6px) 6px, #7d6a45 1.2px, transparent 2.4px),
-    radial-gradient(circle at 6px calc(100% - 6px), #7d6a45 1.2px, transparent 2.4px),
-    radial-gradient(circle at calc(100% - 6px) calc(100% - 6px), #7d6a45 1.2px, transparent 2.4px),
+    radial-gradient(
+      circle at calc(100% - 6px) 6px,
+      #7d6a45 1.2px,
+      transparent 2.4px
+    ),
+    radial-gradient(
+      circle at 6px calc(100% - 6px),
+      #7d6a45 1.2px,
+      transparent 2.4px
+    ),
+    radial-gradient(
+      circle at calc(100% - 6px) calc(100% - 6px),
+      #7d6a45 1.2px,
+      transparent 2.4px
+    ),
     radial-gradient(circle at 50% 42%, #1a1a14, #0c0e0b 74%);
   box-shadow:
     inset 0 0 0 2px #3f3625,

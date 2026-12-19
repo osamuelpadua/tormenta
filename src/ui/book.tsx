@@ -16,7 +16,6 @@ import {
   Search,
   X,
   SlidersHorizontal,
-  Check,
   ArrowRight,
   ArrowLeft,
 } from "lucide-react";
@@ -71,6 +70,7 @@ export function BookModal({
   const [shown, setShown] = useState(24);
   const searchInput = useRef<HTMLInputElement>(null);
   const searchButton = useRef<HTMLButtonElement>(null);
+  const pageField = useRef<HTMLInputElement>(null);
   const viewport = useRef<HTMLDivElement>(null);
   const term = normalizeBookQuery(query);
 
@@ -109,6 +109,7 @@ export function BookModal({
     setCurrent(next);
     setPageInput(String(next));
     setPageError("");
+    pageField.current?.blur();
     if (!fromSearch) setHighlight("");
   }, []);
   const changeZoom = useCallback(
@@ -128,6 +129,9 @@ export function BookModal({
       return;
     }
     goTo(next);
+    viewport.current
+      ?.querySelector<HTMLElement>(".book-pdf-scroll")
+      ?.focus({ preventScroll: true });
   };
   useEffect(() => {
     const keyboard = (event: KeyboardEvent) => {
@@ -291,7 +295,7 @@ export function BookModal({
               disabled={current <= FIRST_BOOK_PAGE}
               onClick={() => goTo(current - 1)}
             >
-              <ChevronLeft size={21} />
+              <ChevronLeft size={25} aria-hidden="true" />
             </button>
             <form
               className="reader-page-control"
@@ -305,7 +309,10 @@ export function BookModal({
               </label>
               <input
                 id="reader-page-input"
+                ref={pageField}
                 inputMode="numeric"
+                enterKeyHint="go"
+                autoComplete="off"
                 type="text"
                 value={pageInput}
                 aria-invalid={!!pageError}
@@ -316,21 +323,41 @@ export function BookModal({
                   setPageInput(event.target.value);
                   setPageError("");
                 }}
-                onBlur={() => {
-                  if (pageInput !== String(current)) commitPage();
+                onFocus={(event) => {
+                  const input = event.currentTarget;
+                  const value = input.value;
+                  input.select();
+                  // WebKit may place the caret after the focus handler on touch.
+                  requestAnimationFrame(() => {
+                    if (
+                      document.activeElement === input &&
+                      input.value === value
+                    )
+                      input.select();
+                  });
+                }}
+                onKeyDown={(event) => {
+                  if (event.key !== "Escape") return;
+                  event.preventDefault();
+                  event.stopPropagation();
+                  setPageInput(String(current));
+                  setPageError("");
+                  event.currentTarget.blur();
                 }}
               />
-              <span aria-hidden="true">/ {LAST_BOOK_PAGE}</span>
+              <span className="reader-page-total" aria-hidden="true">
+                / {LAST_BOOK_PAGE}
+              </span>
               <span className="sr-only" id="reader-page-help">
-                Página impressa. Enter para abrir. Capa e páginas iniciais: -5 a
-                0.
+                Página impressa. Toque em Ir ou pressione Enter para abrir. Capa
+                e páginas iniciais: -5 a 0.
               </span>
               <button
                 type="submit"
                 aria-label="Ir para a página"
                 title="Ir para a página"
               >
-                <Check size={15} />
+                Ir
               </button>
             </form>
             <button
@@ -339,7 +366,7 @@ export function BookModal({
               disabled={current >= LAST_BOOK_PAGE}
               onClick={() => goTo(current + 1)}
             >
-              <ChevronRight size={21} />
+              <ChevronRight size={25} aria-hidden="true" />
             </button>
             <button
               aria-label="Zoom e opções"

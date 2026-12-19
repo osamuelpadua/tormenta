@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { EntityIcon } from "./entity-icon";
+import { readingText } from "./reading-text";
 import { BookEntryButton } from "./entry-readout";
 import {
   Activity,
@@ -1206,7 +1207,10 @@ export function ConditionModal({ onClose }: { onClose: () => void }) {
             )}
           </div>
           <p className="source-text">
-            {CONDITIONS.find((e) => slug(e.name) === condition)?.description}
+            {readingText(
+              CONDITIONS.find((e) => slug(e.name) === condition)?.description ??
+                "",
+            )}
           </p>
           {CONDITIONS.find((e) => slug(e.name) === condition) && (
             <BookEntryButton
@@ -1667,7 +1671,7 @@ export function UseModal({
       )}
       <details className="source-details">
         <summary>Descrição completa · p. {entry.page}</summary>
-        <p className="source-text">{entry.description}</p>
+        <p className="source-text">{readingText(entry.description)}</p>
       </details>
       {entry.enhancements && entry.enhancements.length > 0 && (
         <section>
@@ -1701,7 +1705,7 @@ export function UseModal({
                     />
                   )}
                 </div>
-                <p>{h.text}</p>
+                <p>{readingText(h.text)}</p>
               </div>
             ))}
           </div>

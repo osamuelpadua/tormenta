@@ -246,6 +246,17 @@ test("evolução explica pendências e preserva aquisições antigas", async ({
     dialog.getByRole("button", { name: "Vitalidade — Já adicionado" }),
   ).toBeDisabled();
   await expect(dialog.getByText("Já adicionado à ficha.")).toBeVisible();
+  await dialog.getByPlaceholder("Pesquisar poderes…").fill("Trespassar");
+  await dialog.getByRole("button", { name: "Detalhes de Trespassar" }).click();
+  await expect(dialog.locator(".entry-readout .source-text")).toHaveText(
+    "Quando você faz um ataque corpo a corpo e reduz os pontos de vida do alvo para 0 ou menos, pode gastar 1 PM para fazer um ataque adicional contra outra criatura dentro do seu alcance.",
+  );
+  expect(
+    await dialog.locator(".entry-readout .source-text").textContent(),
+  ).not.toContain("\n");
+  await expect(dialog.locator(".entry-prerequisites")).toHaveText(
+    "Pré-requisitosAtaque Poderoso",
+  );
   await dialog
     .getByPlaceholder("Pesquisar poderes…")
     .fill("Aumento de Atributo");

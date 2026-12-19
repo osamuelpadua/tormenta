@@ -18,6 +18,7 @@ import {
   type LibraryFilters,
 } from "./library-data";
 import { useLibraryState } from "./library-state";
+import { readingPreview } from "./reading-text";
 
 export function Library({
   spells,
@@ -382,10 +383,13 @@ export function Library({
                 {e.name}
               </button>
               <p>
-                {e.description
-                  .replace(/^(Arcana|Divina|Universal).*?Duração:.*?\./s, "")
-                  .slice(0, 210)}
-                {e.description.length > 210 ? "…" : ""}
+                {readingPreview(
+                  e.description.replace(
+                    /^(Arcana|Divina|Universal).*?Duração:.*?\./s,
+                    "",
+                  ),
+                  210,
+                )}
               </p>
               <div className="card-tags">
                 <Pill

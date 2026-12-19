@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { EntityIcon } from "./entity-icon";
+import { readingText } from "./reading-text";
 import { BookEntryButton, BookSubjectButton } from "./entry-readout";
 import {
   BookOpen,
@@ -583,7 +584,9 @@ export function SkillModal({
             </select>
           </Field>
           {selectedUse && (
-            <p className="source-text">{selectedUse.description}</p>
+            <p className="source-text">
+              {readingText(selectedUse.description)}
+            </p>
           )}
         </>
       )}

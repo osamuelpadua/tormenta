@@ -5,6 +5,7 @@ import type { CatalogEntry } from "../domain/types";
 import { bookReference, subjectReferences } from "./book-reference";
 import { KIND_LABELS, LIBRARY_ROW_MAP } from "./library-data";
 import { ReferenceContext } from "./shared";
+import { readingText } from "./reading-text";
 
 export function BookEntryButton({ entry }: { entry: CatalogEntry }) {
   const navigation = useContext(ReferenceContext);
@@ -36,6 +37,17 @@ export function BookSubjectButton({ subject }: { subject: string }) {
 }
 export function EntryReadout({ entry: e }: { entry: CatalogEntry }) {
   const row = LIBRARY_ROW_MAP.get(e.id);
+  const prerequisite = readingText(e.prerequisites ?? "");
+  const description = readingText(e.description);
+  const inlinePrerequisite = /\s+Pré-requisitos?:\s*(.+)$/is.exec(description);
+  const withoutPeriod = (text: string) =>
+    text.replace(/\.$/, "").toLocaleLowerCase("pt-BR");
+  const body =
+    prerequisite &&
+    inlinePrerequisite &&
+    withoutPeriod(inlinePrerequisite[1]) === withoutPeriod(prerequisite)
+      ? description.slice(0, inlinePrerequisite.index)
+      : description;
   const facts = [
     ["Tipo", KIND_LABELS[e.kind] || e.kind],
     ["Categoria", e.group],
@@ -61,19 +73,24 @@ export function EntryReadout({ entry: e }: { entry: CatalogEntry }) {
     <div className="entry-readout">
       <dl className="entry-facts">
         {facts.map(([label, value]) => (
-          <div key={label}>
+          <div
+            key={label}
+            className={
+              (value?.length ?? 0) > 24 ? "entry-fact-wide" : undefined
+            }
+          >
             <dt>{label}</dt>
             <dd>{value}</dd>
           </div>
         ))}
       </dl>
-      {e.prerequisites && (
+      {prerequisite && (
         <section className="entry-prerequisites">
           <h3>Pré-requisitos</h3>
-          <p>{e.prerequisites}</p>
+          <p>{prerequisite}</p>
         </section>
       )}
-      <p className="source-text">{e.description}</p>
+      <p className="source-text">{body}</p>
       {!!e.enhancements?.length && (
         <details className="entry-enhancements">
           <summary>Aprimoramentos ({e.enhancements.length})</summary>
@@ -82,7 +99,7 @@ export function EntryReadout({ entry: e }: { entry: CatalogEntry }) {
               <strong>
                 {enhancement.trick ? "Truque" : `+${enhancement.cost} PM`}
               </strong>
-              <p>{enhancement.text}</p>
+              <p>{readingText(enhancement.text)}</p>
               {enhancement.requiresCircle > 0 && (
                 <small>Requer {enhancement.requiresCircle}º círculo.</small>
               )}

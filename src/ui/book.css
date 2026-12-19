@@ -132,8 +132,8 @@
 .reader-pagination {
   display: flex;
   align-items: center;
-  gap: 2px;
-  padding: 3px;
+  gap: 5px;
+  padding: 4px;
 }
 .reader-pagination button,
 .reader-tools button,
@@ -156,6 +156,18 @@
   margin-left: 3px;
   padding: 5px 10px;
 }
+.reader-pagination > button:not(:last-child) {
+  width: 48px;
+  height: 48px;
+  flex: none;
+  background: #252c20;
+}
+.reader-pagination > button:not(:last-child):hover {
+  background: #353b29;
+}
+.reader-pagination > button:disabled {
+  opacity: 0.45;
+}
 .reader-zoom-label {
   font-size: 11px;
 }
@@ -168,18 +180,30 @@
   font: 13px var(--sans);
 }
 .reader-page-control input {
-  width: 48px;
-  height: 38px;
+  width: 66px;
+  height: 46px;
   min-height: 0;
   padding: 4px;
   text-align: center;
   border: 1px solid #75623c88;
   border-radius: 2px;
   color: var(--ink);
-  font: 16px var(--sans);
+  font: 600 18px var(--sans);
+  font-variant-numeric: tabular-nums;
+  touch-action: manipulation;
+}
+.reader-page-control input::selection {
+  color: #171810;
+  background: var(--gold-bright);
 }
 .reader-page-control button {
-  min-width: 28px;
+  min-width: 44px;
+  border: 1px solid #b59a60;
+  background: #544525;
+  font-weight: 700;
+}
+.reader-page-total {
+  white-space: nowrap;
 }
 .reader-page-error {
   position: absolute;
@@ -362,26 +386,28 @@
     right: max(6px, env(safe-area-inset-right));
     transform: none;
     bottom: max(6px, env(safe-area-inset-bottom));
-    max-width: calc(100% - 58px);
+    max-width: calc(
+      100% - max(56px, calc(env(safe-area-inset-left) + 50px)) -
+        max(6px, env(safe-area-inset-right))
+    );
   }
   .reader-pagination {
-    padding: 0;
-    gap: 0;
+    padding: 3px;
+    gap: 4px;
   }
   .reader-page-control {
-    gap: 2px;
+    gap: 4px;
   }
   .reader-page-control input {
-    width: 38px;
-    height: 40px;
+    width: 58px;
   }
-  .reader-page-control button {
+  .reader-page-total {
     display: none;
   }
   .reader-pagination > button:last-child {
     min-width: 44px;
     padding: 5px;
-    margin-left: 2px;
+    margin-left: 0;
   }
   .reader-zoom-label {
     display: none;
@@ -395,5 +421,25 @@
   }
   .reader-search-heading {
     margin-bottom: 6px;
+  }
+}
+@media (max-width: 340px) {
+  .reader-pagination > button:not(:last-child) {
+    width: 44px;
+  }
+  .reader-page-control input {
+    width: 50px;
+  }
+}
+@media (max-width: 305px) {
+  .reader-pagination {
+    gap: 0;
+    padding-inline: 1px;
+  }
+  .reader-page-control {
+    gap: 2px;
+  }
+  .reader-page-control input {
+    width: 44px;
   }
 }

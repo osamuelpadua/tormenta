@@ -125,6 +125,9 @@
   border-bottom: 1px solid var(--line);
   padding-bottom: 9px;
 }
+.entry-facts .entry-fact-wide {
+  grid-column: 1 / -1;
+}
 .entry-facts dt {
   color: var(--muted);
   font-size: 12px;
@@ -144,6 +147,9 @@
   font-size: 17px;
   margin: 0 0 10px;
 }
+.entry-prerequisites p {
+  margin: 0;
+}
 .entry-relation p {
   margin: 8px 0 0;
   color: var(--muted);
@@ -160,8 +166,13 @@
 .entry-enhancements p {
   margin: 5px 0;
 }
-.entry-readout .source-text {
+.entry-readout .source-text,
+.entry-enhancements p {
+  font-size: 15px;
+  line-height: 1.6;
   white-space: pre-line;
+  color: var(--ink);
+  text-wrap: pretty;
 }
 .inventory-row .inventory-book-reference {
   grid-column: 1 / -1;
