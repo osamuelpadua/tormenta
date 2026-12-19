@@ -61,13 +61,13 @@ import { EntryDetails } from "./ui/entry-details";
 import { useReferenceNavigation } from "./ui/reference-navigation";
 import "./ui/library.css";
 import { CoinsModal, Inventory, ItemModal } from "./ui/inventory";
+import { Evolution } from "./ui/evolution";
 import {
   AddEntry,
   BackupModal,
   BookModal,
   DiceModal,
   Editor,
-  Evolution,
   HistoryModal,
 } from "./ui/manage";
 import {
@@ -485,7 +485,7 @@ export default function App() {
       case "edit":
         return <Editor onClose={close} />;
       case "evolve":
-        return <Evolution onClose={close} />;
+        return <Evolution key={c.id} onClose={close} />;
       case "condition":
         return <ConditionModal onClose={close} />;
       case "resource":
@@ -876,14 +876,15 @@ export default function App() {
                     <Pencil size={15} />
                     Editar ficha
                   </button>
-                  <button
-                    className="button primary"
-                    disabled={c.levels.length >= 20}
-                    onClick={() => setModal({ kind: "evolve" })}
-                  >
-                    <TrendingUp size={16} />
-                    Evoluir
-                  </button>
+                  {tab !== "sheet" && c.levels.length < 20 && (
+                    <button
+                      className="button primary"
+                      onClick={() => setModal({ kind: "evolve" })}
+                    >
+                      <TrendingUp size={16} />
+                      Evoluir
+                    </button>
+                  )}
                 </div>
               </div>
               <section className="character-banner">

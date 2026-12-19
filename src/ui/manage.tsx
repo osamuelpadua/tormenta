@@ -1,6 +1,5 @@
 import { lazy, Suspense, useState } from "react";
 import {
-  ArrowRight,
   BookOpen,
   Check,
   Dices,
@@ -16,31 +15,26 @@ import { useLiveQuery } from "dexie-react-hooks";
 import {
   ATTRIBUTES,
   CATALOG,
-  CLASSES,
   CLASS_MAP,
   DAMAGE_TYPES,
   ENTRY_MAP,
   RACES,
   SKILLS,
-  XP,
-  classLevel,
   sign,
   slug,
 } from "../data/rules";
 import { acquisition, uid } from "../domain/character";
 import { calculate } from "../domain/calculate";
-import { powerOptions, validation } from "../domain/creation";
+import { validation } from "../domain/creation";
 import type { CatalogEntry, Character } from "../domain/types";
 import { db, downloadBackup } from "../storage/database";
 import { parseBackup, type Backup } from "../storage/schema";
-import { EntryPicker, SpellChoices } from "./creation";
-import { BookSubjectButton } from "./entry-readout";
+import { EntryPicker } from "./creation";
 const MapBackups = lazy(() =>
   import("./maps/backups").then((module) => ({ default: module.MapBackups })),
 );
 import {
   AsyncButton,
-  Empty,
   ErrorList,
   Field,
   Modal,
@@ -585,225 +579,6 @@ export function Editor({ onClose }: { onClose: () => void }) {
           placeholder="Descreva o que mudou e por quê"
         />
       </Field>
-    </Modal>
-  );
-}
-export function Evolution({ onClose }: { onClose: () => void }) {
-  const { character: c, commit } = useApp();
-  const [clsId, setClsId] = useState(c.levels.at(-1)!.classId);
-  const [draft, setDraft] = useState<Character>({
-    ...structuredClone(c),
-    levels: [...c.levels, { classId: clsId, powers: [], notes: "" }],
-  });
-  const [tab, setTab] = useState("class");
-  const [resourceMode, setResourceMode] = useState<"keep" | "increase">("keep");
-  const [exception, setException] = useState("");
-  const [error, setError] = useState("");
-  const cls = CLASS_MAP.get(clsId)!;
-  const n = classLevel(draft, clsId);
-  const before = calculate(c),
-    after = calculate(draft);
-  const existing = new Set(validation(c).errors);
-  const errors = validation(draft).errors.filter((e) => !existing.has(e));
-  const gained = draft.acquisitions.filter(
-    (a) => !c.acquisitions.some((x) => x.id === a.id),
-  );
-  if (
-    n >= 2 &&
-    gained.filter(
-      (a) => a.source === clsId && ENTRY_MAP.get(a.entryId)?.kind !== "spell",
-    ).length !== 1
-  )
-    errors.push("Escolha um poder para este nível de classe.");
-  if (c.advancement === "xp" && c.xp < XP[c.levels.length])
-    errors.push(`A evolução requer ${XP[c.levels.length]} XP.`);
-  return (
-    <Modal
-      title={`Um novo capítulo: nível ${c.levels.length + 1}`}
-      subtitle="Evolução de personagem"
-      className="evolution-dialog"
-      onClose={onClose}
-      wide
-      footer={
-        <>
-          <button className="button" onClick={onClose}>
-            Cancelar
-          </button>
-          <AsyncButton
-            action={async () => {
-              try {
-                if (errors.length && !exception.trim())
-                  throw new Error(
-                    "Resolva as escolhas da evolução ou registre uma autorização do mestre.",
-                  );
-                await commit({
-                  type: "level",
-                  character: {
-                    ...draft,
-                    choices: {
-                      ...draft.choices,
-                      ...(exception
-                        ? {
-                            levelException: exception,
-                            reviewedExceptions: errors,
-                          }
-                        : {}),
-                    },
-                    levels: draft.levels.map((l, i) =>
-                      i === draft.levels.length - 1
-                        ? {
-                            ...l,
-                            powers: gained.map((a) => a.entryId),
-                            notes: exception,
-                          }
-                        : l,
-                    ),
-                  },
-                  resourceMode,
-                });
-                onClose();
-              } catch (e) {
-                setError((e as Error).message);
-              }
-            }}
-          >
-            Confirmar evolução
-            <ArrowRight size={17} />
-          </AsyncButton>
-        </>
-      }
-    >
-      <div className="tabs">
-        {[
-          ["class", "Classe"],
-          ["power", "Poder"],
-          ["spells", "Magias"],
-          ["review", "Comparação"],
-        ].map(([id, name]) => (
-          <button
-            key={id}
-            className={tab === id ? "active" : ""}
-            onClick={() => setTab(id)}
-          >
-            {name}
-          </button>
-        ))}
-      </div>
-      <ErrorList errors={error ? [error] : []} />
-      {tab === "class" && (
-        <>
-          <Field label="Classe do novo nível">
-            <select
-              value={clsId}
-              onChange={(e) => {
-                const id = e.target.value;
-                setClsId(id);
-                setDraft({
-                  ...structuredClone(c),
-                  levels: [...c.levels, { classId: id, powers: [], notes: "" }],
-                });
-              }}
-            >
-              {CLASSES.map((cls) => (
-                <option key={cls.id} value={cls.id}>
-                  {cls.name} · {classLevel(c, cls.id)} →{" "}
-                  {classLevel(c, cls.id) + 1}
-                </option>
-              ))}
-            </select>
-          </Field>
-          <div className="notice">
-            <strong>
-              {cls.name} {n}
-            </strong>
-            <p>{cls.progression[String(n) as keyof typeof cls.progression]}</p>
-            <BookSubjectButton subject={`class:${cls.id}`} />
-            <small>
-              p. {cls.page} · O primeiro nível de uma nova classe usa os ganhos
-              de níveis adicionais. Treinamentos e proficiências iniciais não
-              são recebidos novamente.
-            </small>
-          </div>
-          <p>
-            PV por este nível:{" "}
-            {Math.max(1, cls.hpPerLevel + after.attributes.con.total)}. PM por
-            este nível: {cls.mpPerLevel}. Atributos e habilidades podem alterar
-            os totais abaixo.
-          </p>
-        </>
-      )}
-      {tab === "power" &&
-        (n >= 2 ? (
-          <EntryPicker
-            character={draft}
-            source={clsId}
-            entries={powerOptions(draft, clsId)}
-            onChange={setDraft}
-          />
-        ) : (
-          <Empty heading="Habilidades iniciais da nova classe">
-            As habilidades automáticas entram neste nível. As escolhas de
-            caminho, foco ou escolas podem ser registradas na edição da ficha.
-          </Empty>
-        ))}
-      {tab === "spells" && <SpellChoices c={draft} onChange={setDraft} />}
-      <section className="evolution-comparison">
-        <h3>Antes de confirmar</h3>
-        <div className="comparison-row">
-          <span>Nível total</span>
-          <b>{c.levels.length}</b>
-          <ArrowRight size={15} />
-          <b>{draft.levels.length}</b>
-        </div>
-        {[
-          ["PV máximos", before.hp.total, after.hp.total],
-          ["PM máximos", before.mp.total, after.mp.total],
-          ["Defesa", before.defense.total, after.defense.total],
-          ...Object.entries(after.skills)
-            .filter(([key, v]) => v.total !== before.skills[key]?.total)
-            .map(([key, v]) => [
-              SKILLS.find((s) => s.id === key)?.name ?? key,
-              before.skills[key]?.total ?? 0,
-              v.total,
-            ]),
-        ].map(([label, a, b]) => (
-          <div className="comparison-row" key={label}>
-            <span>{label}</span>
-            <b>{a}</b>
-            <ArrowRight size={15} />
-            <b>{b}</b>
-          </div>
-        ))}
-        {gained.map((a) => (
-          <div className="comparison-row" key={a.id}>
-            <span>{ENTRY_MAP.get(a.entryId)?.name}</span>
-            <Pill tone="green">Novo</Pill>
-          </div>
-        ))}
-      </section>
-      <Field label="PV e PM atuais após a evolução">
-        <select
-          value={resourceMode}
-          onChange={(e) =>
-            setResourceMode(e.target.value as typeof resourceMode)
-          }
-        >
-          <option value="keep">Preservar os valores atuais</option>
-          <option value="increase">
-            Acrescentar somente o aumento dos máximos
-          </option>
-        </select>
-      </Field>
-      <ErrorList errors={errors} />
-      {errors.length > 0 && (
-        <Field label="Exceção autorizada: mestre e motivo">
-          <textarea
-            value={exception}
-            onChange={(e) => setException(e.target.value)}
-            rows={2}
-          />
-        </Field>
-      )}
     </Modal>
   );
 }

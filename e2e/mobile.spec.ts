@@ -189,13 +189,25 @@ test("320px: edição, evolução, condições e catálogos ficam dentro das jan
   }
   await page.keyboard.press("Escape");
   await page.getByRole("button", { name: "Evoluir", exact: true }).tap();
-  for (const name of ["Classe", "Poder", "Magias", "Comparação"]) {
+  for (const name of ["Classe", "Poder", "Revisão"]) {
     await page
-      .locator(".tabs")
+      .getByRole("navigation", { name: "Etapas da evolução" })
       .getByRole("button", { name, exact: true })
       .tap();
     await dialogFits(page);
   }
+  await expect(
+    page.getByText("Escolha um poder para este nível."),
+  ).toBeVisible();
+  await page.getByRole("button", { name: "Ver pendências" }).tap();
+  await expect(
+    page.getByRole("heading", { name: "Ganhos deste nível", exact: true }),
+  ).toBeFocused();
+  await expect(page.getByText("5.850 XP", { exact: true })).toBeVisible();
+  await page.getByRole("button", { name: "Continuar", exact: true }).tap();
+  await expect(
+    page.getByRole("heading", { name: "Escolha um poder", exact: true }),
+  ).toBeFocused();
   await page.keyboard.press("Escape");
   await page
     .locator(".mobile-nav")

@@ -203,16 +203,18 @@ export function EntryPicker({
     </div>
   );
 }
-function AcquisitionChoices({
+export function AcquisitionChoices({
   character,
   entry,
   acquisitionId,
   onChange,
+  evolution = false,
 }: {
   character: Character;
   entry: CatalogEntry;
   acquisitionId: string;
   onChange: (c: Character) => void;
+  evolution?: boolean;
 }) {
   const ac = character.acquisitions.find((a) => a.id === acquisitionId)!;
   const set = (key: string, value: string) =>
@@ -392,13 +394,25 @@ function AcquisitionChoices({
             }
           />
         )}
-      <Field label="Escolha interna / observação">
-        <input
-          value={ac.choices.notes ?? ""}
-          onChange={(e) => set("notes", e.target.value)}
-          placeholder="Alvo, especialidade, linhagem, parceiro…"
-        />
-      </Field>
+      {evolution ? (
+        <details className="evolution-extra">
+          <summary>Adicionar observação (opcional)</summary>
+          <Field label="Observação">
+            <input
+              value={ac.choices.notes ?? ""}
+              onChange={(e) => set("notes", e.target.value)}
+            />
+          </Field>
+        </details>
+      ) : (
+        <Field label="Escolha interna / observação">
+          <input
+            value={ac.choices.notes ?? ""}
+            onChange={(e) => set("notes", e.target.value)}
+            placeholder="Alvo, especialidade, linhagem, parceiro…"
+          />
+        </Field>
+      )}
     </div>
   );
 }

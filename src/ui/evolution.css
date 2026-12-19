@@ -1,0 +1,243 @@
+.evolution-dialog {
+  width: min(720px, calc(100vw - 48px));
+}
+.evolution-steps {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: 1fr;
+  flex: none;
+  padding: 6px 20px 0;
+  gap: 4px;
+  border-bottom: 1px solid var(--line);
+  background: var(--surface);
+}
+.evolution-steps button {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 5px;
+  min-height: 44px;
+  padding: 3px 4px;
+  border: 0;
+  border-bottom: 2px solid transparent;
+  background: transparent;
+  color: var(--muted);
+  font-weight: 600;
+}
+.evolution-steps button[aria-current="step"] {
+  color: var(--gold-bright);
+  border-bottom-color: var(--gold);
+}
+.evolution-step-dot {
+  width: 6px;
+  height: 6px;
+  flex: none;
+  border-radius: 50%;
+  background: var(--gold);
+}
+.evolution-content {
+  display: grid;
+  gap: 14px;
+  min-width: 0;
+}
+.evolution-content > :is(p, h3, h4, section) {
+  margin: 0;
+}
+.evolution-content h3:focus {
+  outline: none;
+}
+.evolution-gains {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+.evolution-gains > div,
+.evolution-class-summary,
+.evolution-pending {
+  padding: 12px 14px;
+  border: 1px solid var(--line);
+  border-radius: 5px;
+  background: var(--surface-inset);
+}
+.evolution-xp {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 5px 12px;
+  padding: 8px 12px;
+  border: 1px solid var(--gold);
+  border-radius: 5px;
+  background: var(--gold-soft);
+}
+.evolution-xp > .button {
+  min-height: 44px;
+}
+.evolution-gains span {
+  display: block;
+  color: var(--muted);
+  font-size: 13px;
+}
+.evolution-gains strong {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 20px;
+  color: var(--gold-bright);
+}
+.evolution-class-summary > strong,
+.evolution-comparison h4 {
+  color: var(--gold-bright);
+}
+.evolution-class-summary p,
+.evolution-comparison p {
+  margin: 5px 0 9px;
+  color: var(--muted);
+}
+.evolution-dialog summary {
+  color: var(--gold);
+  cursor: pointer;
+  padding: 10px 0;
+}
+.evolution-dialog :is(.evolution-extra, .evolution-class-summary) summary {
+  min-height: 44px;
+}
+.evolution-extra {
+  border-top: 1px solid var(--line);
+}
+.evolution-schools {
+  margin: 0;
+  min-inline-size: 0;
+  padding: 8px 12px;
+  border: 1px solid var(--line);
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0 8px;
+}
+.evolution-schools .check-label {
+  min-height: 44px;
+}
+.evolution-picker,
+.evolution-options,
+.evolution-selected {
+  display: grid;
+  gap: 8px;
+  min-width: 0;
+}
+.evolution-option {
+  min-width: 0;
+  border: 1px solid var(--line);
+  border-radius: 5px;
+  background: var(--surface);
+}
+.evolution-option.chosen {
+  border-color: var(--gold);
+  background: var(--gold-soft);
+}
+.evolution-option-line {
+  display: flex;
+  align-items: stretch;
+}
+.evolution-option-pick {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  text-align: left;
+  flex: 1;
+  min-width: 0;
+  min-height: 50px;
+  padding: 7px 10px;
+  border: 0;
+  color: var(--gold-bright);
+  background: transparent;
+}
+.evolution-option-pick:disabled {
+  opacity: 0.75;
+}
+.evolution-option-pick > span:nth-child(2) {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.evolution-option-pick > svg {
+  flex: none;
+  color: var(--gold);
+}
+.evolution-option-pick small {
+  display: block;
+  color: var(--muted);
+  line-height: 1.22;
+}
+.evolution-option-details {
+  min-width: 58px;
+  min-height: 44px;
+  justify-content: center;
+  margin-inline: 3px;
+}
+.evolution-option > :is(.entry-readout, .book-entry-link) {
+  margin: 4px 12px 9px;
+}
+.evolution-unavailable {
+  min-height: 44px;
+  justify-self: start;
+}
+.evolution-pending {
+  border-color: var(--gold);
+}
+.evolution-pending ul,
+.evolution-rewards {
+  list-style: none;
+  padding: 0;
+  margin: 6px 0 0;
+}
+.evolution-pending li {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0 12px;
+}
+.evolution-pending li .text-button {
+  min-height: 44px;
+}
+.evolution-rewards li {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  padding-top: 7px;
+  color: var(--gold-bright);
+}
+.evolution-dialog .evolution-comparison {
+  margin: 0;
+}
+.evolution-dialog .modal-footer {
+  flex-wrap: wrap;
+}
+.evolution-save-error {
+  flex-basis: 100%;
+  color: var(--danger);
+  margin: 0;
+}
+@media (max-width: 600px) {
+  .evolution-dialog {
+    width: 100%;
+  }
+  .evolution-dialog .modal-heading {
+    padding: max(14px, env(safe-area-inset-top)) 16px 12px;
+  }
+  .evolution-dialog .modal-heading h2 {
+    font-size: 23px;
+  }
+  .evolution-steps {
+    padding-inline: 12px;
+  }
+  .evolution-dialog .modal-body {
+    padding: 15px 14px 20px;
+  }
+  .evolution-dialog .comparison-row {
+    grid-template-columns: minmax(0, 1fr) auto 16px auto;
+  }
+  .evolution-option-pick {
+    padding-inline: 7px;
+    gap: 6px;
+  }
+}

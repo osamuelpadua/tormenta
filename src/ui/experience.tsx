@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { Sparkles, Star, TrendingUp } from "lucide-react";
 import { XP } from "../data/rules";
+import { advancementXp } from "../domain/evolution";
 import type { Character } from "../domain/types";
 import {
   AsyncButton,
@@ -21,7 +22,12 @@ export function experience(c: Character) {
     next === undefined
       ? 1
       : Math.max(0, Math.min(1, (c.xp - floor) / (next - floor)));
-  return { level, next, progress, ready: next !== undefined && c.xp >= next };
+  return {
+    level,
+    next,
+    progress,
+    ready: next !== undefined && advancementXp(c) === 0,
+  };
 }
 const format = (n: number) => n.toLocaleString("pt-BR");
 
@@ -42,25 +48,28 @@ export function ExperienceBar({ onEvolve }: { onEvolve?: () => void }) {
           <span>
             {xp.next === undefined
               ? "Nível máximo"
-              : xp.ready
-                ? "Pronto para evoluir!"
-                : `${format(xp.next - c.xp)} para o nível ${xp.level + 1}`}
-            {c.advancement === "milestones" && " · evolução por marcos"}
+              : c.advancement === "milestones"
+                ? "Evolução por marcos"
+                : xp.ready
+                  ? "Pronto para evoluir!"
+                  : `${format(xp.next - c.xp)} para o nível ${xp.level + 1}`}
           </span>
         </div>
-        <div
-          className="xp-track"
-          role="progressbar"
-          aria-label="Progresso até o próximo nível"
-          aria-valuemin={0}
-          aria-valuemax={100}
-          aria-valuenow={Math.round(xp.progress * 100)}
-          data-ready={xp.ready || undefined}
-        >
-          <div style={{ width: `${xp.progress * 100}%` }} />
-        </div>
+        {c.advancement === "xp" && (
+          <div
+            className="xp-track"
+            role="progressbar"
+            aria-label="Progresso até o próximo nível"
+            aria-valuemin={0}
+            aria-valuemax={100}
+            aria-valuenow={Math.round(xp.progress * 100)}
+            data-ready={xp.ready || undefined}
+          >
+            <div style={{ width: `${xp.progress * 100}%` }} />
+          </div>
+        )}
       </div>
-      {xp.ready && owner && onEvolve && (
+      {xp.next !== undefined && owner && onEvolve && (
         <button className="button primary small" onClick={onEvolve}>
           <TrendingUp size={15} />
           Evoluir

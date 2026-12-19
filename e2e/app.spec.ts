@@ -191,12 +191,12 @@ test("combate, dano, desfazer, evolução, backup e retorno offline", async ({
     .getByRole("button", { name: "Encerrar a cena e o combate" })
     .click();
   await page.getByRole("button", { name: "Evoluir", exact: true }).click();
-  await page
-    .locator(".tabs")
-    .getByRole("button", { name: "Poder", exact: true })
-    .click();
+  await page.getByRole("button", { name: "Continuar", exact: true }).click();
   await page.getByPlaceholder("Pesquisar poderes…").fill("Vitalidade");
-  await page.locator(".picker-entry").getByRole("checkbox").check();
+  await page
+    .getByRole("button", { name: "Escolher Vitalidade", exact: true })
+    .click();
+  await page.getByRole("button", { name: "Continuar", exact: true }).click();
   await page.getByRole("button", { name: "Confirmar evolução" }).click();
   await expect(page.locator(".level-seal strong")).toHaveText("2");
   await expect(
@@ -219,6 +219,91 @@ test("combate, dano, desfazer, evolução, backup e retorno offline", async ({
     "Aldren (cópia)",
   );
   expect(errors).toEqual([]);
+});
+
+test("evolução explica pendências e preserva aquisições antigas", async ({
+  page,
+}) => {
+  const c = hero("guerreiro", 2);
+  c.advancement = "xp";
+  c.xp = 2500;
+  c.acquisitions.push(acquisition("power-destino-vitalidade", 2, "guerreiro"));
+  await importCharacter(page, c);
+  await page.getByRole("button", { name: "Evoluir", exact: true }).click();
+  const dialog = page.getByRole("dialog");
+  await expect(dialog.getByText("500 XP", { exact: true })).toBeVisible();
+  await dialog.getByRole("button", { name: "Registrar XP" }).click();
+  await page.getByLabel("Quantidade de XP").fill("500");
+  await page.getByLabel("Motivo", { exact: true }).fill("Fim da missão");
+  await page.getByRole("button", { name: "Registrar", exact: true }).click();
+  await expect(dialog.getByText("500 XP", { exact: true })).toHaveCount(0);
+  await dialog.getByRole("button", { name: "Continuar", exact: true }).click();
+  await expect(
+    dialog.getByRole("button", { name: "Magias", exact: true }),
+  ).toHaveCount(0);
+  await dialog.getByPlaceholder("Pesquisar poderes…").fill("Vitalidade");
+  await expect(
+    dialog.getByRole("button", { name: "Escolher Vitalidade" }),
+  ).toBeDisabled();
+  await expect(
+    dialog.getByText("Já aprendido em outro nível ou origem."),
+  ).toBeVisible();
+  await dialog
+    .getByPlaceholder("Pesquisar poderes…")
+    .fill("Aumento de Atributo");
+  await dialog
+    .getByRole("button", { name: "Escolher Aumento de Atributo" })
+    .click();
+  await dialog.getByRole("button", { name: "Continuar", exact: true }).click();
+  await expect(
+    dialog.getByText("Escolha qual atributo aumentar."),
+  ).toBeVisible();
+  await dialog.getByRole("button", { name: "Ver pendências" }).click();
+  await dialog.getByLabel("Atributo aumentado").selectOption("con");
+  await dialog.getByRole("button", { name: "Continuar", exact: true }).click();
+  await dialog.getByRole("button", { name: "Confirmar evolução" }).click();
+  await expect(page.locator(".level-seal strong")).toHaveText("3");
+  await nav(page, "Poderes");
+  await expect(page.getByText("Vitalidade", { exact: true })).toBeVisible();
+  await expect(
+    page.getByText("Aumento de Atributo", { exact: true }),
+  ).toBeVisible();
+});
+
+test("evolução para Druida resolve escolas, devoção e magias no mesmo fluxo", async ({
+  page,
+}) => {
+  await importCharacter(page, hero());
+  await page.getByRole("button", { name: "Evoluir", exact: true }).click();
+  const dialog = page.getByRole("dialog");
+  await dialog
+    .getByText("Trocar a classe do novo nível", { exact: true })
+    .click();
+  await dialog.getByLabel("Classe do novo nível").selectOption("druida");
+  await dialog
+    .getByLabel("Divindade", { exact: true })
+    .selectOption("deity-allihanna");
+  for (const name of ["Abjuração", "Evocação", "Transmutação"])
+    await dialog.getByLabel(name, { exact: true }).check();
+  await expect(
+    dialog.getByRole("button", { name: "Poder", exact: true }),
+  ).toHaveCount(0);
+  for (let i = 0; i < 2; i++)
+    await dialog
+      .getByRole("button", { name: /^Escolher / })
+      .first()
+      .click();
+  await dialog.getByRole("button", { name: "Continuar", exact: true }).click();
+  await expect(dialog.getByText(/0\/2 escolhidas/)).toBeVisible();
+  for (let i = 0; i < 2; i++)
+    await dialog
+      .getByRole("button", { name: /^Escolher / })
+      .first()
+      .click();
+  await dialog.getByRole("button", { name: "Continuar", exact: true }).click();
+  await dialog.getByRole("button", { name: "Confirmar evolução" }).click();
+  await expect(page.locator(".level-seal strong")).toHaveText("2");
+  await expect(page.locator(".character-banner")).toContainText("Druida");
 });
 test("celular, teclado, pesquisa de perícia e catálogo offline", async ({
   page,
