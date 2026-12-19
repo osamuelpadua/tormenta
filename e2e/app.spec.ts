@@ -243,11 +243,9 @@ test("evolução explica pendências e preserva aquisições antigas", async ({
   ).toHaveCount(0);
   await dialog.getByPlaceholder("Pesquisar poderes…").fill("Vitalidade");
   await expect(
-    dialog.getByRole("button", { name: "Escolher Vitalidade" }),
+    dialog.getByRole("button", { name: "Vitalidade — Já adicionado" }),
   ).toBeDisabled();
-  await expect(
-    dialog.getByText("Já aprendido em outro nível ou origem."),
-  ).toBeVisible();
+  await expect(dialog.getByText("Já adicionado à ficha.")).toBeVisible();
   await dialog
     .getByPlaceholder("Pesquisar poderes…")
     .fill("Aumento de Atributo");

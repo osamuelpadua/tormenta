@@ -9,6 +9,7 @@ import { SearchBox } from "./shared";
 export interface EvolutionOption {
   entry: CatalogEntry;
   reason?: string;
+  owned?: boolean;
 }
 
 export function EvolutionPicker({
@@ -42,7 +43,7 @@ export function EvolutionPicker({
   const unavailable = matches.filter(({ reason }) => reason);
   const filtered =
     showUnavailable || term ? [...available, ...unavailable] : available;
-  const row = ({ entry, reason }: EvolutionOption, chosen: boolean) => (
+  const row = ({ entry, reason, owned }: EvolutionOption, chosen: boolean) => (
     <article
       key={entry.id}
       className={`evolution-option${chosen ? " chosen" : ""}`}
@@ -52,9 +53,13 @@ export function EvolutionPicker({
           type="button"
           className="evolution-option-pick"
           aria-pressed={chosen}
-          disabled={!chosen && (!!reason || full)}
+          disabled={!chosen && (owned || !!reason || full)}
           aria-label={
-            chosen ? `Remover ${entry.name}` : `Escolher ${entry.name}`
+            chosen
+              ? `Remover ${entry.name}`
+              : owned
+                ? `${entry.name} — Já adicionado`
+                : `Escolher ${entry.name}`
           }
           onClick={() => onPick(entry)}
         >
@@ -68,7 +73,7 @@ export function EvolutionPicker({
                   : entry.group)}
             </small>
           </span>
-          {chosen ? <Check size={16} /> : <Plus size={16} />}
+          {chosen || owned ? <Check size={16} /> : <Plus size={16} />}
         </button>
         <button
           type="button"

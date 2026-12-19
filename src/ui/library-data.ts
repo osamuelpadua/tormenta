@@ -17,6 +17,7 @@ import {
 } from "../domain/character";
 import { calculate } from "../domain/calculate";
 import { powerOptions, spellOptions } from "../domain/creation";
+import { powerAlreadyAdded } from "../domain/power-acquisition";
 import type { CatalogEntry, Character } from "../domain/types";
 
 export const POWER_KINDS = [
@@ -139,7 +140,8 @@ export type Relation = {
   sources: string[];
 };
 export function libraryContext(c: Character) {
-  const own = new Set(characterEntries(c).map((e) => e.id));
+  const entries = characterEntries(c);
+  const own = new Set(entries.map((e) => e.id));
   const sources = [
     ...new Set(c.levels.map((l) => l.classId)),
     "Raça",
@@ -161,8 +163,13 @@ export function libraryContext(c: Character) {
     ATTRIBUTES.map((a) => [a.id, d.attributes[a.id].total]),
   );
   return (entry: CatalogEntry): Relation => {
-    if (own.has(entry.id))
-      return { status: "owned", label: "Já possui", reasons: [], sources: [] };
+    if (own.has(entry.id) || powerAlreadyAdded(entry, entries))
+      return {
+        status: "owned",
+        label: entry.kind === "spell" ? "Já possui" : "Já adicionado",
+        reasons: [],
+        sources: [],
+      };
     const row = LIBRARY_ROW_MAP.get(entry.id);
     const reasons = validatePrerequisites(c, entry, attrs);
     if (

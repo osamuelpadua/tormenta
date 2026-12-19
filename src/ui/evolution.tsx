@@ -28,6 +28,7 @@ import {
   powerChoiceIssue,
 } from "../domain/evolution";
 import type { Acquisition, CatalogEntry, Character } from "../domain/types";
+import { newPowerDuplicate } from "../domain/power-acquisition";
 import { AcquisitionChoices } from "./creation";
 import { BookSubjectButton } from "./entry-readout";
 import { EvolutionPicker } from "./evolution-picker";
@@ -203,6 +204,9 @@ export function Evolution({ onClose }: { onClose: () => void }) {
     spellIssues.push(
       `Remova ${ENTRY_MAP.get(a.entryId)?.name}: a magia ficou fora das opções da classe.`,
     );
+  const duplicate = newPowerDuplicate(c.acquisitions, draft.acquisitions);
+  if (duplicate)
+    powerIssues.push(`${duplicate}: esta escolha já foi adicionada.`);
   const ruleIssues = useMemo(() => newEvolutionErrors(c, draft), [c, draft]);
   const reviewIssues = ruleIssues.filter(
     (issue) =>
@@ -256,15 +260,15 @@ export function Evolution({ onClose }: { onClose: () => void }) {
   };
   const pick = (entry: CatalogEntry, origin: string, current?: Acquisition) => {
     if (current) setAdded((prev) => prev.filter((a) => a.id !== current.id));
-    else
-      setAdded((prev) => [
-        ...prev,
-        learn(draft, entry.id, origin).acquisitions.at(-1)!,
-      ]);
+    else {
+      const learned = learn(draft, entry.id, origin);
+      if (learned !== draft)
+        setAdded((prev) => [...prev, learned.acquisitions.at(-1)!]);
+    }
   };
   const selectedPower = power ? [power.entryId] : [];
   const levelText = cls.progression[String(n) as keyof typeof cls.progression];
-  const hasException = !!exception.trim();
+  const hasException = !!exception.trim() && !duplicate;
   const next = async () => {
     if (conflicts || busy) return;
     if (stage !== "review") {

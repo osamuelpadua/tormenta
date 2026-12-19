@@ -10,6 +10,7 @@ import {
 } from "../data/rules";
 import { calculate, temporaryTotal, value } from "./calculate";
 import { characterEntries, has, timestamp, uid } from "./character";
+import { newPowerDuplicate } from "./power-acquisition";
 import { castingCost, createEffect, durationFor, usageFor } from "./effects";
 import {
   criticalExpression,
@@ -1226,6 +1227,10 @@ export function execute(original: Character, command: Command): CommandResult {
       detail = `${CLASS_MAP.get(c.levels.at(-1)!.classId)?.name} · PV máximos ${d.hp.total} → ${next.hp.total} · PM máximos ${d.mp.total} → ${next.mp.total} · recursos atuais ${command.resourceMode === "keep" ? "preservados" : "acrescidos da diferença"}`;
       break;
     }
+  }
+  if (command.type === "edit" || command.type === "level") {
+    const duplicate = newPowerDuplicate(original.acquisitions, c.acquisitions);
+    demand(!duplicate, `${duplicate} já foi adicionado à ficha.`);
   }
   if (
     c.hp - c.nonlethal <= 0 ||

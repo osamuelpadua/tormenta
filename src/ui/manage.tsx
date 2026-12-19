@@ -23,9 +23,10 @@ import {
   sign,
   slug,
 } from "../data/rules";
-import { acquisition, uid } from "../domain/character";
+import { uid } from "../domain/character";
 import { calculate } from "../domain/calculate";
-import { validation } from "../domain/creation";
+import { learn, validation } from "../domain/creation";
+import { newPowerDuplicate } from "../domain/power-acquisition";
 import type { CatalogEntry, Character } from "../domain/types";
 import { db, downloadBackup } from "../storage/database";
 import { parseBackup, type Backup } from "../storage/schema";
@@ -598,18 +599,19 @@ export function AddEntry({
       initialEntry &&
       !draft.acquisitions.some((a) => a.entryId === initialEntry.id)
     )
-      draft.acquisitions.push(
-        acquisition(initialEntry.id, c.levels.length, c.levels[0].classId),
-      );
+      return learn(draft, initialEntry.id, c.levels[0].classId);
     return draft;
   });
   const [source, setSource] = useState(c.levels[0].classId);
   const [mode, setMode] = useState<"spell" | "formula" | "device">("spell");
   const [reason, setReason] = useState("");
   const [error, setError] = useState("");
-  const selected = draft.acquisitions.filter(
-    (a) => !c.acquisitions.some((x) => x.id === a.id),
-  );
+  const savedIds = new Set(c.acquisitions.map((a) => a.id));
+  const selected = draft.acquisitions.filter((a) => !savedIds.has(a.id));
+  const duplicate = newPowerDuplicate(c.acquisitions, [
+    ...c.acquisitions,
+    ...selected,
+  ]);
   return (
     <Modal
       title={
@@ -623,6 +625,7 @@ export function AddEntry({
             Cancelar
           </button>
           <AsyncButton
+            disabled={!selected.length || !!duplicate}
             action={async () => {
               try {
                 if (!reason.trim())
@@ -630,19 +633,15 @@ export function AddEntry({
                 await commit({
                   type: "edit",
                   character: {
-                    ...draft,
-                    acquisitions: draft.acquisitions.map((a) =>
-                      selected.some((x) => x.id === a.id)
-                        ? {
-                            ...a,
-                            mode: spells ? mode : undefined,
-                            choices: {
-                              ...a.choices,
-                              acquisitionReason: reason,
-                            },
-                          }
-                        : a,
-                    ),
+                    ...c,
+                    acquisitions: [
+                      ...c.acquisitions,
+                      ...selected.map((a) => ({
+                        ...a,
+                        mode: spells ? mode : undefined,
+                        choices: { ...a.choices, acquisitionReason: reason },
+                      })),
+                    ],
                   },
                   reason: `Aquisição: ${reason}`,
                 });
@@ -658,6 +657,9 @@ export function AddEntry({
       }
     >
       <ErrorList errors={error ? [error] : []} />
+      {duplicate && (
+        <ErrorList errors={[`${duplicate}: esta escolha já foi adicionada.`]} />
+      )}
       <div className="form-grid">
         <Field label="Origem da aprendizagem">
           <select
@@ -665,13 +667,12 @@ export function AddEntry({
             onChange={(e) => {
               const source = e.target.value;
               setSource(source);
-              if (initialEntry)
-                setDraft((draft) => ({
-                  ...draft,
-                  acquisitions: draft.acquisitions.map((a) =>
-                    selected.some((x) => x.id === a.id) ? { ...a, source } : a,
-                  ),
-                }));
+              setDraft((draft) => ({
+                ...draft,
+                acquisitions: draft.acquisitions.map((a) =>
+                  savedIds.has(a.id) ? a : { ...a, source },
+                ),
+              }));
             }}
           >
             {[...new Set(c.levels.map((l) => l.classId))].map((id) => (
@@ -714,6 +715,7 @@ export function AddEntry({
         )}
         onChange={setDraft}
         spells={spells}
+        savedIds={savedIds}
       />
       <Field label="Origem e motivo">
         <input

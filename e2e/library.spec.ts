@@ -199,9 +199,28 @@ test("acervo: paginação, filtros de magia e aquisição usam os registros exis
   );
   await page.getByRole("button", { name: /Meus Poderes/ }).click();
   await expect(page.locator(".power-card")).toHaveCount(1);
-  await expect(page.locator(".power-card")).toContainText("Já possui");
+  await expect(page.locator(".power-card")).toContainText("Já adicionado");
   await page.getByRole("button", { name: "Sortudo", exact: true }).click();
   await expect(
     page.getByRole("button", { name: "Preparar aquisição", exact: true }),
   ).toHaveCount(0);
+  await page
+    .getByRole("dialog")
+    .getByRole("button", { name: "Fechar", exact: true })
+    .last()
+    .click();
+  await page
+    .getByRole("button", { name: "Adicionar poder", exact: true })
+    .click();
+  const picker = page.getByRole("dialog");
+  await picker.getByLabel("Origem da aprendizagem").selectOption("Mestre");
+  await picker.getByPlaceholder("Pesquisar poderes…").fill("Sortudo");
+  const owned = picker.getByRole("checkbox", {
+    name: /Sortudo.*Já adicionado/,
+  });
+  await expect(owned).toBeChecked();
+  await expect(owned).toBeDisabled();
+  await expect(
+    picker.getByRole("button", { name: "Salvar escolhas (0)" }),
+  ).toBeDisabled();
 });

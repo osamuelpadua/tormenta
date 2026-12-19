@@ -37,6 +37,7 @@ import {
 } from "../data/rules";
 import {
   acquisition,
+  characterEntries,
   classTraining,
   emptyCharacter,
   ITEM_TEMPLATES,
@@ -55,6 +56,10 @@ import {
   validation,
 } from "../domain/creation";
 import type { CatalogEntry, Character, RollResult } from "../domain/types";
+import {
+  powerAlreadyAdded,
+  powerVariantAlreadyAdded,
+} from "../domain/power-acquisition";
 import type { RequestDice } from "./physical-dice";
 import {
   AsyncButton,
@@ -76,12 +81,14 @@ export function EntryPicker({
   source,
   onChange,
   spells = false,
+  savedIds,
 }: {
   entries: CatalogEntry[];
   character: Character;
   source: string;
   onChange: (c: Character) => void;
   spells?: boolean;
+  savedIds?: ReadonlySet<string>;
 }) {
   const [query, setQuery] = useState("");
   const [page, setPage] = useState(0);
@@ -97,13 +104,16 @@ export function EntryPicker({
         ).includes(term),
       ),
   );
+  const allOwned = characterEntries(character);
   const picked = character.acquisitions.filter(
-    (a) => a.source === source && entries.some((e) => e.id === a.entryId),
+    (a) =>
+      !savedIds?.has(a.id) &&
+      (savedIds || a.source === source) &&
+      entries.some((e) => e.id === a.entryId),
   );
-  const toggle = (e: CatalogEntry) => {
-    const current = character.acquisitions.find(
-      (a) => a.source === source && a.entryId === e.id,
-    );
+  const toggle = (e: CatalogEntry, unavailable: boolean) => {
+    if (unavailable) return;
+    const current = picked.find((a) => a.entryId === e.id);
     if (current)
       onChange({
         ...character,
@@ -126,25 +136,39 @@ export function EntryPicker({
       </div>
       <div className="picker-list">
         {filtered.slice(page * 24, (page + 1) * 24).map((e) => {
-          const ac = character.acquisitions.find(
-            (a) => a.source === source && a.entryId === e.id,
-          );
+          const ac = picked.find((a) => a.entryId === e.id);
+          const alreadyAdded =
+            !ac &&
+            (powerAlreadyAdded(e, allOwned) ||
+              (spells &&
+                !!savedIds &&
+                character.acquisitions.some(
+                  (a) =>
+                    savedIds.has(a.id) &&
+                    a.source === source &&
+                    a.entryId === e.id,
+                )));
           return (
             <div className={`picker-entry ${ac ? "chosen" : ""}`} key={e.id}>
               <div className="row between">
-                <label className="check-label">
+                <label
+                  className={`check-label${alreadyAdded ? " disabled" : ""}`}
+                >
                   <input
                     type="checkbox"
-                    checked={!!ac}
-                    onChange={() => toggle(e)}
+                    checked={!!ac || alreadyAdded}
+                    disabled={alreadyAdded}
+                    onChange={() => toggle(e, alreadyAdded)}
                   />
                   <span>
                     <EntityIcon name={e.name} size={24} />{" "}
                     <strong>{e.name}</strong>
                     <small>
-                      {spells
-                        ? `${e.circle}º círculo · ${e.school}`
-                        : e.group || source}{" "}
+                      {alreadyAdded
+                        ? "Já adicionado"
+                        : spells
+                          ? `${e.circle}º círculo · ${e.school}`
+                          : e.group || source}{" "}
                       · p. {e.page}
                     </small>
                   </span>
@@ -217,6 +241,17 @@ export function AcquisitionChoices({
   evolution?: boolean;
 }) {
   const ac = character.acquisitions.find((a) => a.id === acquisitionId)!;
+  const used = (field: string, value: string) =>
+    powerVariantAlreadyAdded(entry, ac, field, value, character.acquisitions);
+  const choiceOption = (field: string, value: string, label: string) => {
+    const added = used(field, value);
+    return (
+      <option key={value} value={value} disabled={added}>
+        {label}
+        {added ? " · Já adicionado" : ""}
+      </option>
+    );
+  };
   const set = (key: string, value: string) =>
     onChange({
       ...character,
@@ -267,9 +302,9 @@ export function AcquisitionChoices({
                 onChange={(e) => set("partnerType", e.target.value)}
               >
                 <option value="">Escolha…</option>
-                {ANIMAL_PARTNERS.map((name) => (
-                  <option key={name}>{name}</option>
-                ))}
+                {ANIMAL_PARTNERS.map((name) =>
+                  choiceOption("partnerType", name, name),
+                )}
               </select>
             </Field>
           ) : (
@@ -317,11 +352,7 @@ export function AcquisitionChoices({
             onChange={(e) => set("attribute", e.target.value)}
           >
             <option value="">Escolha…</option>
-            {ATTRIBUTES.map((a) => (
-              <option key={a.id} value={a.id}>
-                {a.name}
-              </option>
-            ))}
+            {ATTRIBUTES.map((a) => choiceOption("attribute", a.id, a.name))}
           </select>
         </Field>
       )}
@@ -338,11 +369,7 @@ export function AcquisitionChoices({
               ["escudos", "Escudos"],
               ["fogo", "Armas de fogo"],
               ["exoticas", "Arma exótica (especifique abaixo)"],
-            ].map(([v, n]) => (
-              <option key={v} value={v}>
-                {n}
-              </option>
-            ))}
+            ].map(([v, n]) => choiceOption("proficiency", v, n))}
           </select>
         </Field>
       )}
@@ -355,11 +382,9 @@ export function AcquisitionChoices({
             onChange={(e) => set("weapon", e.target.value)}
           >
             <option value="">Escolha…</option>
-            {ITEM_TEMPLATES.filter((i) => i.damage).map((i) => (
-              <option key={i.id} value={i.id}>
-                {i.name}
-              </option>
-            ))}
+            {ITEM_TEMPLATES.filter((i) => i.damage).map((i) =>
+              choiceOption("weapon", i.id, i.name),
+            )}
           </select>
         </Field>
       )}
@@ -370,11 +395,9 @@ export function AcquisitionChoices({
             onChange={(e) => set("spell", e.target.value)}
           >
             <option value="">Escolha…</option>
-            {CATALOG.filter((e) => e.kind === "spell").map((i) => (
-              <option key={i.id} value={i.id}>
-                {i.name}
-              </option>
-            ))}
+            {CATALOG.filter((e) => e.kind === "spell").map((i) =>
+              choiceOption("spell", i.id, i.name),
+            )}
           </select>
         </Field>
       )}

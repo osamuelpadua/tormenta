@@ -16,11 +16,13 @@ import {
 import { calculate } from "./calculate";
 import {
   acquisition,
+  characterEntries,
   classTraining,
   originBenefits,
   validatePrerequisites,
 } from "./character";
 import type { CatalogEntry, Character } from "./types";
+import { powerAlreadyAdded, powerDuplicates } from "./power-acquisition";
 export const selected = (c: Character, key: string): string[] =>
   Array.isArray(c.choices[key]) ? (c.choices[key] as string[]) : [];
 export const magicSchools = (c: Character, source: string) => [
@@ -33,12 +35,6 @@ export const magicSchools = (c: Character, source: string) => [
     ),
   ),
 ];
-
-export const isRepeatablePower = (entry: CatalogEntry) =>
-  entry.name === "Aumento de Atributo" ||
-  /pode escolher este poder|várias vezes|novamente|uma vez por patamar|quantas vezes quiser/i.test(
-    entry.description,
-  );
 
 export function classDeityIssue(c: Character, deityId: string) {
   const deity = slug(ENTRY_MAP.get(deityId)?.name ?? "");
@@ -347,14 +343,8 @@ export function validation(
   for (const t of c.trained)
     if (!SKILLS.some((s) => s.id === t.id) && !t.id.startsWith("oficio-"))
       warnings.push(`Treinamento desconhecido: ${t.id}.`);
-  const duplicates = new Map<string, number>();
-  for (const ac of c.acquisitions) {
-    const n = (duplicates.get(ac.entryId) ?? 0) + 1;
-    duplicates.set(ac.entryId, n);
-    const e = ENTRY_MAP.get(ac.entryId);
-    if (n > 1 && e && !isRepeatablePower(e) && e.kind !== "spell")
-      errors.push(`${e.name} foi adquirido mais de uma vez.`);
-  }
+  for (const { name, count } of powerDuplicates(c.acquisitions).values())
+    if (count > 1) errors.push(`${name} foi adquirido mais de uma vez.`);
   return { errors: [...new Set(errors)], warnings: [...new Set(warnings)] };
 }
 export function allowAdjustment(c: Character, errors: string[]): Character {
@@ -367,6 +357,8 @@ export function learn(
   entryId: string,
   source: string,
 ): Character {
+  const entry = ENTRY_MAP.get(entryId);
+  if (entry && powerAlreadyAdded(entry, characterEntries(c))) return c;
   const next = structuredClone(c);
   const a = acquisition(entryId, c.levels.length, source);
   if (ENTRY_MAP.get(entryId)?.kind === "spell") {

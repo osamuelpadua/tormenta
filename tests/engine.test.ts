@@ -16,9 +16,49 @@ import {
   previewDamage,
 } from "../src/domain/commands";
 import { createEffect, castingCost } from "../src/domain/effects";
+import { learn } from "../src/domain/creation";
 import { criticalExpression, roll, stepDamage } from "../src/domain/dice";
 import type { Modifier } from "../src/domain/types";
 import { equip, hero } from "./fixtures";
+
+it("impede adquirir duas vezes um poder comum, mesmo mudando a origem", () => {
+  const c = hero("barbaro", 2);
+  const entry = "classPower-barbaro-destruidor";
+  c.acquisitions.push(acquisition(entry, 2, "barbaro"));
+  expect(learn(c, entry, "Mestre")).toBe(c);
+  expect(() =>
+    execute(c, {
+      type: "edit",
+      character: {
+        ...c,
+        acquisitions: [...c.acquisitions, acquisition(entry, 2, "Mestre")],
+      },
+      reason: "Treinamento",
+    }),
+  ).toThrow("Destruidor já foi adicionado");
+});
+
+it("permite aumentar outro atributo ou repetir o aumento em um novo patamar", () => {
+  const c = hero("guerreiro", 5);
+  const entry = "classPower-guerreiro-aumento-de-atributo";
+  const increase = (attribute: string, level: number) => ({
+    ...acquisition(entry, level, "guerreiro"),
+    choices: { attribute },
+  });
+  c.acquisitions.push(increase("con", 2));
+  const add = (attribute: string, level: number) =>
+    execute(c, {
+      type: "edit",
+      character: {
+        ...c,
+        acquisitions: [...c.acquisitions, increase(attribute, level)],
+      },
+      reason: "Treinamento",
+    });
+  expect(() => add("con", 3)).toThrow("Aumento de Atributo já foi adicionado");
+  expect(add("for", 3).character.acquisitions).toHaveLength(2);
+  expect(add("con", 5).character.acquisitions).toHaveLength(2);
+});
 
 describe("integridade das fontes", () => {
   it("cada registro informa versão da fonte e páginas válidas", () => {

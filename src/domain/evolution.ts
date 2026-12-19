@@ -1,7 +1,8 @@
 import { ATTRIBUTES, ENTRY_MAP, XP, knownSpellCount } from "../data/rules";
 import { calculate } from "./calculate";
-import { validatePrerequisites } from "./character";
-import { isRepeatablePower, powerOptions, validation } from "./creation";
+import { characterEntries, validatePrerequisites } from "./character";
+import { powerOptions, validation } from "./creation";
+import { powerAlreadyAdded } from "./power-acquisition";
 import type { Acquisition, Character, CatalogEntry } from "./types";
 
 export const advancementXp = (c: Character) =>
@@ -37,19 +38,15 @@ export function evolutionPowers(
   const attrs = Object.fromEntries(
     ATTRIBUTES.map((a) => [a.id, d.attributes[a.id].total]),
   );
-  const learned = new Set(
-    current.acquisitions.flatMap((a) => {
-      const entry = ENTRY_MAP.get(a.entryId);
-      return entry && entry.kind !== "spell" ? [entry.name] : [];
-    }),
-  );
+  const learned = characterEntries(current);
   return powerOptions(draft, source).map((entry) => {
+    const owned = powerAlreadyAdded(entry, learned);
     return {
       entry,
-      reason:
-        learned.has(entry.name) && !isRepeatablePower(entry)
-          ? "Já aprendido em outro nível ou origem."
-          : validatePrerequisites(draft, entry, attrs).join(" "),
+      owned,
+      reason: owned
+        ? "Já adicionado à ficha."
+        : validatePrerequisites(draft, entry, attrs).join(" "),
     };
   });
 }
