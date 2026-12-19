@@ -61,15 +61,38 @@ for (const name of [
   ...new Set([...Object.values(names), ...mapIcons]),
 ].sort()) {
   const { author, file } = files.get(name);
-  let svg = fs.readFileSync(file, "utf8");
+  const svg = fs.readFileSync(file, "utf8");
   if (/<(?:script|foreignObject|image)\b|\son\w+=/i.test(svg))
     throw new Error(`Non-vector content: ${name}`);
-  const body = svg.replace(/^.*?<svg[^>]*>/s, "").replace(/<\/svg>\s*$/, "");
-  // A luminance mask preserves all cutouts from the original white-on-black artwork.
-  // Only its presentation changes: transparency and the surrounding UI's ink color.
-  symbols.push(
-    `<symbol id="${name}" viewBox="0 0 512 512"><mask id="mask-${name}" maskUnits="userSpaceOnUse" x="0" y="0" width="512" height="512" style="mask-type:luminance">${body}</mask><path fill="currentColor" mask="url(#mask-${name})" d="M0 0h512v512H0z"/></symbol>`,
-  );
+  const viewBox = svg.match(
+    /<svg\b[^>]*\bviewBox="(0 0 (?:512 512|256 256))"/,
+  )?.[1];
+  const body = svg
+    .replace(/^.*?<svg[^>]*>/s, "")
+    .replace(/<\/svg>\s*$/, "")
+    .trim();
+  // WebKit can ignore a mask referenced inside an external SVG symbol.
+  // Remove the black background and draw the original white shapes directly.
+  const background =
+    viewBox === "0 0 256 256"
+      ? '<circle cx="128" cy="128" r="128"/>'
+      : '<path d="M0 0h512v512H0z"/>';
+  const foreground = body.slice(background.length).trim();
+  if (
+    !viewBox ||
+    !body.startsWith(background) ||
+    !/^(?:\s*<(?:path fill="#fff"|circle stroke="#fff")[^<>]*\/>)+\s*$/.test(
+      foreground,
+    )
+  )
+    throw new Error(`Unsupported artwork: ${name}`);
+  const shapes = foreground
+    .replaceAll('fill="#fff"', 'fill="currentColor"')
+    .replaceAll(
+      'circle stroke="#fff"',
+      'circle fill="none" stroke="currentColor"',
+    );
+  symbols.push(`<symbol id="${name}" viewBox="${viewBox}">${shapes}</symbol>`);
   credits.push({
     icon: name,
     author,
@@ -101,7 +124,7 @@ fs.writeFileSync(
         encoding: "utf8",
       }).trim(),
       changes:
-        "Combined as SVG symbols; transparent cutouts and inherited color via luminance masks. Original drawing geometry preserved.",
+        "Combined as SVG symbols; backgrounds removed and foregrounds use inherited color. Original drawing geometry and view boxes preserved.",
       icons: credits,
     },
     null,
