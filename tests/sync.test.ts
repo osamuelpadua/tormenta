@@ -74,6 +74,65 @@ describe("migração local", () => {
     await db.dispatch(c.id, c.revision, spend(1));
     expect(await db.outbox.count()).toBe(0);
   });
+  it("libera fichas vinculadas ao servidor anterior e as envia para a conta nova", async () => {
+    const name = `v6-${crypto.randomUUID()}`;
+    const old = new Dexie(name);
+    old.version(6).stores({
+      characters: "id, name, updatedAt",
+      history: "id, characterId, at",
+      settings: "key",
+      commands: "id, characterId",
+      recovery: "id, at",
+      atlasMaps: "id, name, updatedAt, assetId, &sourceKey",
+      mapLocations: "id, mapId, [mapId+categoryId]",
+      mapAssets: "id",
+      mapTiles: "[assetId+z+x+y], assetId",
+      characterSync: "id, accountId",
+      outbox: "++seq, characterId",
+      campaigns: "id, accountId",
+      party: "id, accountId, campaignId",
+      campaignMaps: "id, accountId, campaignId, asset.id",
+      campaignLocations: "id, mapId, accountId",
+    });
+    const c = { ...hero(), revision: 7 };
+    await old.table("characters").add(c);
+    await old.table("characterSync").add({
+      id: c.id,
+      accountId: "conta-antiga",
+      campaignId: "campanha-antiga",
+      syncedRevision: 6,
+    });
+    await old.table("outbox").add({
+      characterId: c.id,
+      at: "2026-10-01T00:00:00.000Z",
+      op: { kind: "undo", eventIds: ["x"] },
+    });
+    await old.table("settings").bulkAdd([
+      { key: "sync-cursor:conta-antiga", value: "2026-10-01" },
+      { key: "outra", value: "1" },
+    ]);
+    old.close();
+
+    const db = new CharacterDatabase(name);
+    opened.push(db);
+    expect(await db.characters.get(c.id)).toEqual(c);
+    expect(await db.characterSync.count()).toBe(0);
+    expect(await db.outbox.count()).toBe(0);
+    expect(await db.settings.toCollection().primaryKeys()).toEqual(["outra"]);
+
+    const server = new MemoryServer();
+    const backend = new MemoryBackend(server);
+    await backend.signUp("ana@mesa.dev", "segredo", "Ana");
+    const engine = new SyncEngine(db, backend);
+    engine.status = {
+      ...engine.status,
+      session: await backend.getSession(),
+      state: "idle",
+    };
+    await engine.linkCharacters([c.id]);
+    expect(server.state.characters[0].data).toEqual(c);
+    expect((await db.characterSync.get(c.id))?.syncedRevision).toBe(7);
+  });
 });
 
 describe("sincronização da conta", () => {

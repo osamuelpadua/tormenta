@@ -40,22 +40,24 @@ O IndexedDB continua sendo a fonte da interface. `src/sync/sync-engine.ts` troca
 
 ## Supabase
 
-Projeto `pxpdekjgebueudoqgtvy` (Supabase Cloud), separado do Supabase da VPS, que guarda dados reais de outro projeto.
+Projeto `qdxzzptsfoszgnahxjpq` (Supabase Cloud), separado do Supabase da VPS, que guarda dados reais de outro projeto.
 
-- As migrações `20260930000000_campaigns.sql` e `20260930010000_campaign_maps.sql` (mapas, locais, segredos e o bucket privado `campaign-maps`) estão aplicadas e registrada em `supabase_migrations.schema_migrations`, então `supabase db push` reconhece o estado.
+- Este projeto substituiu o anterior em dezembro de 2026, sem dados antigos. A versão 7 do IndexedDB desfaz uma vez os vínculos com as contas antigas: as fichas continuam no aparelho e podem ser enviadas para uma conta nova.
+- As migrações de `supabase/migrations` estão aplicadas e registradas em `supabase_migrations.schema_migrations`, então `supabase db push` reconhece o estado.
+- As tabelas não são expostas automaticamente à API. Toda tabela ou função nova precisa de `grant` explícito, como em `20261220000000_api_grants.sql`. Visitantes sem conta só executam `keep_alive`.
 - `VITE_SUPABASE_URL` e `VITE_SUPABASE_ANON_KEY` (chave publicável) estão na Vercel em produção, preview e desenvolvimento. `vercel env pull .env.local` as traz para o `npm run dev`.
 - **Confirmação de e-mail**: em Authentication → Sign In / Providers → Email, deixe **Confirm email** desligado, ou configure um SMTP próprio. O SMTP padrão do Supabase só entrega para membros da equipe do projeto. Se a confirmação ficar ligada, ajuste o Site URL para o endereço do app.
-- **Pausa do plano gratuito**: o projeto pausa após 7 dias sem uso. Configure um keep-alive.
+- **Pausa do plano gratuito**: o projeto pausa após 7 dias com pouca atividade. `.github/workflows/supabase-keep-alive.yml` grava em `keep_alive_log` quatro vezes por dia e abre uma issue se falhar; `api/keep-alive.mjs`, pelo cron da Vercel, é o segundo canal, uma vez por dia.
 
 Verificações contra o banco real (a senha do banco fica em Project Settings → Database e é lida só do ambiente):
 
 ```bash
-export SUPABASE_DB_HOST=db.pxpdekjgebueudoqgtvy.supabase.co SUPABASE_DB_PASSWORD=...
+export SUPABASE_DB_HOST=db.qdxzzptsfoszgnahxjpq.supabase.co SUPABASE_DB_PASSWORD=...
 node scripts/supabase-check-rls.mjs        # 48 verificações de RLS, RPCs e Storage, com rollback no fim
 
 export TEST_USER_PASSWORD=...              # qualquer senha temporária
 node scripts/supabase-test-users.mjs create
-SB_URL=https://pxpdekjgebueudoqgtvy.supabase.co SB_KEY=<chave publicável> npx vitest run tests/supabase-live.test.ts
+SB_URL=https://qdxzzptsfoszgnahxjpq.supabase.co SB_KEY=<chave publicável> npx vitest run tests/supabase-live.test.ts
 node scripts/supabase-test-users.mjs remove
 ```
 

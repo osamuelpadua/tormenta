@@ -2,24 +2,68 @@ name: Supabase Keep Alive
 
 on:
   schedule:
-    # Roda a cada 3 dias às 06:00 UTC para evitar pausa no plano gratuito
-    - cron: "0 6 */3 * *"
+    # 4x por dia: um ping diário de leitura não bastou para evitar o aviso de
+    # pausa. Minuto "quebrado" porque o GitHub atrasa ou pula horário cheio.
+    - cron: "17 3,9,15,21 * * *"
   workflow_dispatch:
+
+permissions:
+  actions: write # reativar este workflow (evita disabled_inactivity)
+  issues: write # abrir issue de alerta quando o ping falhar
 
 jobs:
   ping:
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     steps:
-      - name: Ping Supabase
-        # Chaves publicáveis (sb_publishable_…) não acessam a raiz /rest/v1/.
-        # Uma consulta a uma tabela chega ao banco; a RLS devolve lista vazia.
+      - name: Ping Supabase — tormenta
+        # Só a chave publicável, a mesma que já vai no JS público do app. Nenhuma
+        # tabela é exposta a visitantes: o ping só pode chamar keep_alive.
+        env:
+          URL: https://qdxzzptsfoszgnahxjpq.supabase.co
+          KEY: sb_publishable_YMS9fIIUeRvpYtRKAgUk2Q_1HdP5l2l
         run: |
-          STATUS=$(curl -s -o /dev/null -w "%{http_code}" \
-            "https://pxpdekjgebueudoqgtvy.supabase.co/rest/v1/campaigns?select=id&limit=1" \
-            -H "apikey: sb_publishable_ZloMKxVvtIt1RmCOoSg5sA_XHwJzdKe")
-          echo "HTTP status: $STATUS"
-          if [ "$STATUS" -lt 200 ] || [ "$STATUS" -ge 300 ]; then
-            echo "Ping falhou com status $STATUS"
-            exit 1
+          req() {
+            curl -sS -o body.txt -w "%{http_code}" --max-time 30 \
+              --retry 4 --retry-delay 30 --retry-all-errors \
+              -H "apikey: $KEY" "$@" || true
+          }
+          FALHA=0
+
+          # 1. Escrita real no Postgres (obrigatória).
+          S=$(req -X POST "$URL/rest/v1/rpc/keep_alive" \
+            -H "Content-Type: application/json" -d '{"origem":"github"}')
+          echo "RPC keep_alive: HTTP $S"
+          [ "$S" = "200" ] || { echo "::error::RPC keep_alive não retornou 200."; FALHA=1; }
+
+          # 2. Auth (atividade extra; só avisa se falhar).
+          S=$(req "$URL/auth/v1/health")
+          echo "auth/v1/health: HTTP $S"
+          [ "$S" = "200" ] || echo "::warning::auth/v1/health respondeu HTTP $S."
+
+          exit $FALHA
+
+      - name: Manter o agendamento ativo
+        # Reativar pela API zera o contador de 60 dias de inatividade do GitHub,
+        # sem commits vazios. Roda mesmo se o ping falhar.
+        if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          WF=$(basename "${GITHUB_WORKFLOW_REF%@*}")
+          gh api -X PUT "repos/$GITHUB_REPOSITORY/actions/workflows/$WF/enable"
+
+      - name: Abrir ou atualizar issue de alerta
+        if: failure()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          RUN="$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"
+          TITLE="Keep-alive do Supabase falhou"
+          N=$(gh issue list -R "$GITHUB_REPOSITORY" --state open --search "\"$TITLE\" in:title" --json number --jq '.[0].number // empty')
+          if [ -n "$N" ]; then
+            gh issue comment "$N" -R "$GITHUB_REPOSITORY" --body "Falhou de novo: $RUN"
+          else
+            gh issue create -R "$GITHUB_REPOSITORY" --title "$TITLE" \
+              --body "O ping não recebeu HTTP 200. Sem correção, o Supabase pausa o projeto em até 7 dias. Log: $RUN"
           fi
-          echo "Ping bem-sucedido"

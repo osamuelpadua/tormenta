@@ -124,6 +124,21 @@ export class CharacterDatabase extends Dexie {
       campaignMaps: "id, accountId, campaignId, asset.id",
       campaignLocations: "id, mapId, accountId",
     });
+    // The accounts server was replaced by an empty one (2026-12). Links to the
+    // previous accounts would hide those characters forever, so they become
+    // local-only again and can be sent to a new account. Characters, history
+    // and cached campaigns are kept.
+    this.version(7)
+      .stores({})
+      .upgrade(async (tx) => {
+        await tx.table("characterSync").clear();
+        await tx.table("outbox").clear();
+        await tx
+          .table("settings")
+          .where("key")
+          .startsWith("sync-cursor:")
+          .delete();
+      });
   }
   // Queues a change of an account-linked character for upload.
   private async enqueue(characterId: string, op: OutboxEntry["op"]) {
