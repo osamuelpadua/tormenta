@@ -21,6 +21,7 @@ import {
   originBenefits,
   validatePrerequisites,
 } from "./character";
+import { isCustom } from "./repertoire";
 import type { CatalogEntry, Character } from "./types";
 import { powerAlreadyAdded, powerDuplicates } from "./power-acquisition";
 export const selected = (c: Character, key: string): string[] =>
@@ -195,7 +196,8 @@ export function validation(
   for (const ac of c.acquisitions) {
     const e = ENTRY_MAP.get(ac.entryId);
     if (!e) {
-      warnings.push("Há uma referência de catálogo não reconhecida.");
+      if (!isCustom(ac))
+        warnings.push("Há uma referência de catálogo não reconhecida.");
       continue;
     }
     for (const message of validatePrerequisites(c, e, attrs))

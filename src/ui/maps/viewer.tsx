@@ -19,10 +19,16 @@ import {
 } from "../../domain/maps";
 import { mapIconId } from "./catalog";
 
+interface Covered {
+  left?: number;
+  right?: number;
+  bottom?: number;
+}
 export interface ViewerHandle {
   zoom: (delta: number) => void;
   fit: () => void;
-  focus: (point: MapPoint) => void;
+  // Brings a point into the part of the map not covered by panels.
+  focus: (point: MapPoint, covered?: Covered) => void;
   center: () => MapPoint;
 }
 // Campaign places may be secret: only masters receive them, drawn apart.
@@ -31,10 +37,15 @@ interface Props {
   asset: MapAsset;
   locations: Place[];
   selectedId?: string;
-  mode: "browse" | "add" | "move";
+  mode: "browse" | "add" | "move" | "measure";
+  // Remembers where the map was left, by this key.
+  viewKey: string;
+  labels: boolean;
+  path: MapPoint[];
   moving?: { location: MapLocation; point: MapPoint };
   onSelect: (location: MapLocation) => void;
   onPlace: (point: MapPoint) => void;
+  onMeasure: (point: MapPoint) => void;
   onMove: (point: MapPoint) => void;
 }
 
@@ -115,17 +126,35 @@ class AtlasLayer extends L.GridLayer {
     this.urls.clear();
   }
 }
+const viewStore = (key: string) => `tormenta-map-view:${key}`;
+function savedView(key: string) {
+  try {
+    const v = JSON.parse(localStorage.getItem(viewStore(key)) ?? "null");
+    return [v?.x, v?.y, v?.zoom].every(Number.isFinite)
+      ? (v as { x: number; y: number; zoom: number })
+      : undefined;
+  } catch {
+    return undefined;
+  }
+}
 function icon(
-  location: Pick<Place, "iconId" | "secret">,
+  location: Pick<Place, "iconId" | "secret" | "categoryId" | "name">,
   selected = false,
   moving = false,
 ) {
   // Only a catalog-owned symbol enters the SVG; user text is assigned via DOM APIs.
+  const content = document.createElement("div");
+  content.innerHTML = `<span><svg width="25" height="25" viewBox="0 0 512 512" aria-hidden="true"><use href="/art/entity-icons.svg#${mapIconId(location.iconId)}" /></svg></span>`;
+  const label = document.createElement("b");
+  label.className = "atlas-pin-label";
+  label.setAttribute("aria-hidden", "true");
+  label.textContent = location.name;
+  content.append(label);
   return L.divIcon({
-    className: `atlas-pin${selected ? " selected" : ""}${moving ? " moving" : ""}${location.secret ? " secret" : ""}`,
+    className: `atlas-pin${selected ? " selected" : ""}${moving ? " moving" : ""}${location.secret ? " secret" : ""}${location.categoryId === "party" ? " party" : ""}`,
     iconSize: [44, 44],
     iconAnchor: [22, 22],
-    html: `<span><svg width="25" height="25" viewBox="0 0 512 512" aria-hidden="true"><use href="/art/entity-icons.svg#${mapIconId(location.iconId)}" /></svg></span>`,
+    html: content,
   });
 }
 export const MapViewer = forwardRef<ViewerHandle, Props>(
@@ -150,9 +179,22 @@ export const MapViewer = forwardRef<ViewerHandle, Props>(
             animate: false,
           }),
         fit: () => fit.current(),
-        focus: (point) => {
-          if (map.current)
-            map.current.panTo(pointToLatLng(point, latest.current.asset));
+        focus: (point, covered = {}) => {
+          const instance = map.current;
+          if (!instance) return;
+          const asset = latest.current.asset;
+          const overview = instance.getBoundsZoom([
+            pointToLatLng({ x: 0, y: 1 }, asset),
+            pointToLatLng({ x: 1, y: 0 }, asset),
+          ]);
+          const zoom = Math.max(instance.getZoom(), overview + 1.5);
+          const center = instance
+            .project(pointToLatLng(point, asset), zoom)
+            .add([
+              ((covered.right ?? 0) - (covered.left ?? 0)) / 2,
+              (covered.bottom ?? 0) / 2,
+            ]);
+          instance.setView(instance.unproject(center, zoom), zoom);
         },
         center: () => {
           const center = map.current?.getCenter();
@@ -200,6 +242,21 @@ export const MapViewer = forwardRef<ViewerHandle, Props>(
       fit.current = () =>
         instance.fitBounds(bounds, { padding: [12, 12], animate: false });
       fit.current();
+      const saved = savedView(latest.current.viewKey);
+      if (saved)
+        instance.setView(
+          pointToLatLng(clampPoint(saved), asset),
+          Math.min(saved.zoom, asset.maxZoom + 2),
+          { animate: false },
+        );
+      else {
+        // A landscape map on a phone would be a thin strip: open it closer,
+        // up to filling the height.
+        const fitted = instance.getZoom();
+        const cover = instance.getBoundsZoom(bounds, true);
+        if (cover - fitted > 0.75)
+          instance.setZoom(Math.min(cover, fitted + 1), { animate: false });
+      }
       let suppressClickUntil = 0;
       const touchStart = (event: TouchEvent) => {
         if (event.touches.length > 1) suppressClickUntil = Date.now() + 1000;
@@ -223,6 +280,14 @@ export const MapViewer = forwardRef<ViewerHandle, Props>(
         if (!insideMap(point)) return;
         if (current.mode === "add") current.onPlace(point);
         if (current.mode === "move") current.onMove(point);
+        if (current.mode === "measure") current.onMeasure(point);
+      });
+      // Right click, or a long press on touch screens, marks a place there.
+      instance.on("contextmenu", (event: L.LeafletMouseEvent) => {
+        event.originalEvent.preventDefault();
+        const point = latLngToPoint(event.latlng.lat, event.latlng.lng, asset);
+        if (latest.current.mode === "browse" && insideMap(point))
+          latest.current.onPlace(point);
       });
       refreshMarkers.current = () => {
         const current = latest.current;
@@ -233,7 +298,7 @@ export const MapViewer = forwardRef<ViewerHandle, Props>(
           const position = pointToLatLng(location, asset);
           if (!visible.contains(position)) continue;
           retained.add(location.id);
-          const signature = `${location.revision}:${location.name}:${location.iconId}:${location.x}:${location.y}:${!!location.secret}:${current.selectedId === location.id}`;
+          const signature = `${location.revision}:${location.name}:${location.iconId}:${location.categoryId}:${location.x}:${location.y}:${!!location.secret}:${current.selectedId === location.id}`;
           let record = markers.current.get(location.id);
           if (!record) {
             const marker = L.marker(position, {
@@ -274,6 +339,21 @@ export const MapViewer = forwardRef<ViewerHandle, Props>(
         element.dataset.center = `${center.lat},${center.lng}`;
       };
       instance.on("moveend zoomend", () => refreshMarkers.current());
+      const remember = () => {
+        const { lat, lng } = instance.getCenter();
+        try {
+          localStorage.setItem(
+            viewStore(latest.current.viewKey),
+            JSON.stringify({
+              ...latLngToPoint(lat, lng, asset),
+              zoom: instance.getZoom(),
+            }),
+          );
+        } catch {
+          /* The map still works without remembering the view. */
+        }
+      };
+      instance.on("moveend zoomend", remember);
       refreshMarkers.current();
       const resize = new ResizeObserver(() => {
         const center = instance.getCenter();
@@ -333,8 +413,35 @@ export const MapViewer = forwardRef<ViewerHandle, Props>(
         );
     }, [props.locations, props.selectedId, props.moving, props.asset]);
 
+    // The traced path and its stops, redrawn as points come and go.
+    useEffect(() => {
+      const instance = map.current;
+      if (!instance || !props.path.length) return;
+      const points = props.path.map((p) => pointToLatLng(p, props.asset));
+      const group = L.layerGroup([
+        L.polyline(points, {
+          className: "atlas-path-shadow",
+          interactive: false,
+        }),
+        L.polyline(points, { className: "atlas-path", interactive: false }),
+        ...points.map((p) =>
+          L.circleMarker(p, {
+            radius: 6,
+            className: "atlas-path-stop",
+            interactive: false,
+          }),
+        ),
+      ]).addTo(instance);
+      return () => {
+        group.remove();
+      };
+    }, [props.path, props.asset.id]);
+
     return (
-      <div className={`atlas-viewport mode-${props.mode}`}>
+      <div
+        data-labels={props.labels || undefined}
+        className={`atlas-viewport mode-${props.mode}`}
+      >
         <div
           ref={host}
           className="atlas-canvas"

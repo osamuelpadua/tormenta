@@ -11,6 +11,7 @@ import {
   Flame,
   Heart,
   Minus,
+  Pencil,
   Moon,
   Plus,
   Shield,
@@ -71,7 +72,10 @@ import {
 
 export function Resources({
   onResource,
+  onAdjust,
 }: {
+  // Opens the editor of a maximum or of Defense.
+  onAdjust?: (target: string) => void;
   onResource: (type: "damage" | "hp" | "mp" | "rest") => void;
 }) {
   const { character: c } = useApp();
@@ -92,7 +96,19 @@ export function Resources({
           </div>
           <div className="resource-value">
             <strong>{c[kind]}</strong>
-            <span>/ {d[kind].total}</span>
+            {onAdjust ? (
+              <button
+                className="resource-max"
+                title={`Ajustar ${kind === "hp" ? "PV" : "PM"}`}
+                aria-label={`Ajustar ${kind === "hp" ? "PV" : "PM"} máximos, ${d[kind].total}`}
+                onClick={() => onAdjust(kind)}
+              >
+                / {d[kind].total}
+                <Pencil size={13} />
+              </button>
+            ) : (
+              <span>/ {d[kind].total}</span>
+            )}
             {effects && (
               <div className="resource-actions">
                 <button
@@ -139,9 +155,53 @@ export function Resources({
       ))}
       <div className="defense-card">
         <Shield size={24} />
-        <Calculation label="Defesa" value={d.defense} />
+        <Calculation
+          label="Defesa"
+          value={d.defense}
+          onAdjust={onAdjust && (() => onAdjust("defense"))}
+        />
         <small>Toque para ver o cálculo</small>
       </div>
+    </div>
+  );
+}
+// The numbers players check all the time, kept in sight on every screen.
+export function Vitals({
+  onResource,
+}: {
+  onResource: (type: "damage" | "hp" | "mp" | "rest") => void;
+}) {
+  const { character: c } = useApp();
+  const d = calculate(c);
+  const low = c.hp <= d.hp.total / 4;
+  return (
+    <div className="vitals" role="group" aria-label="Recursos em destaque">
+      <button
+        className="vital hp"
+        data-low={low || undefined}
+        title="Pontos de vida: receber dano"
+        aria-label={`Vida ${c.hp} de ${d.hp.total}. Registrar dano`}
+        onClick={() => onResource("damage")}
+      >
+        <Heart size={16} />
+        <b>{c.hp}</b>
+        <small>/{d.hp.total}</small>
+      </button>
+      <button
+        className="vital mp"
+        title="Pontos de mana: gastar ou recuperar"
+        aria-label={`Mana ${c.mp} de ${d.mp.total}. Registrar gasto`}
+        onClick={() => onResource("mp")}
+      >
+        <Sparkles size={16} />
+        <b>{c.mp}</b>
+        <small>/{d.mp.total}</small>
+      </button>
+      <span className="vital defense" title="Defesa">
+        <Shield size={16} />
+        <b>{d.defense.total}</b>
+        <span className="sr-only">de Defesa</span>
+      </span>
     </div>
   );
 }
@@ -339,14 +399,14 @@ export function Combat({
   const blocked = d.conditions.some((condition) =>
     ["atordoado", "paralisado", "surpreendido"].includes(condition),
   );
-  const powers = characterEntries(c)
-    .filter(
-      (e) =>
-        usageFor(c, e).active &&
-        (c.favorites.includes(e.id) ||
-          c.acquisitions.some((a) => a.entryId === e.id && a.favorite)),
-    )
-    .slice(0, 8);
+  const usable = characterEntries(c).filter((e) => usageFor(c, e).active);
+  const chosen = usable.filter(
+    (e) =>
+      c.favorites.includes(e.id) ||
+      c.acquisitions.some((a) => a.entryId === e.id && a.favorite),
+  );
+  // Without favorites the shortcut would be empty: show what can be used.
+  const powers = (chosen.length ? chosen : usable).slice(0, 8);
   return (
     <>
       <Resources onResource={onResource} />
@@ -586,6 +646,11 @@ export function Combat({
                   <Zap size={17} />
                   Acesso rápido
                 </h3>
+                <span className="muted">
+                  {chosen.length
+                    ? "Seus favoritos"
+                    : "Favorite poderes e magias para escolher"}
+                </span>
               </div>
               <div className="quick-powers">
                 {powers.map((e) => (
@@ -670,6 +735,23 @@ export function ResourceModal({
   } catch {
     /* validation on submit */
   }
+  // What the change leaves the character with, before confirming it.
+  const current = mode === "mp" ? c.mp : c.hp;
+  const maximum = calculate(c)[mode === "mp" ? "mp" : "hp"].total;
+  const outcome =
+    mode === "rest" || operation === "temporary"
+      ? undefined
+      : mode === "damage"
+        ? preview && !preview.healing && !nonlethal
+          ? current - preview.hpDamage
+          : undefined
+        : operation === "recover"
+          ? Math.max(current, Math.min(maximum, current + amount))
+          : operation === "spend"
+            ? mode === "mp" && amount > current
+              ? undefined
+              : current - amount
+            : amount;
   const apply = async () => {
     try {
       if (mode === "damage") await commit({ type: "damage", input });
@@ -769,12 +851,35 @@ export function ResourceModal({
       ) : (
         <>
           <div className="form-grid">
-            <NumberField
-              label={mode === "damage" ? "Dano original" : "Quantidade"}
-              value={amount}
-              onChange={setAmount}
-              min={0}
-            />
+            <div
+              onKeyDown={(e) => {
+                if (e.key !== "Enter") return;
+                e.preventDefault();
+                void apply();
+              }}
+            >
+              <NumberField
+                label={mode === "damage" ? "Dano original" : "Quantidade"}
+                value={amount}
+                onChange={setAmount}
+                min={0}
+                autoFocus
+              />
+              <div className="amount-steps" role="group" aria-label="Somar">
+                {[1, 5, 10].map((n) => (
+                  <button
+                    key={n}
+                    type="button"
+                    onClick={() => setAmount(amount + n)}
+                  >
+                    +{n}
+                  </button>
+                ))}
+                <button type="button" onClick={() => setAmount(0)}>
+                  Zerar
+                </button>
+              </div>
+            </div>
             {mode === "damage" ? (
               <Field label="Tipo de dano">
                 <select
@@ -802,6 +907,15 @@ export function ResourceModal({
               </Field>
             )}
           </div>
+          {outcome !== undefined && outcome !== current && (
+            <p className="resource-outcome" role="status">
+              {mode === "mp" ? "PM" : "PV"} <span>{current}</span>
+              <ArrowRight size={16} aria-label="para" />
+              <strong data-down={outcome < current || undefined}>
+                {outcome}
+              </strong>
+            </p>
+          )}
           {mode === "damage" && (
             <>
               <div className="form-grid">

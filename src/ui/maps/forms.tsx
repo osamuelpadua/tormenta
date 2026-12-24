@@ -136,7 +136,7 @@ export function MapEditor({
         <ErrorList errors={error ? [error] : []} />
         <Field label="Nome do mapa">
           <input
-            autoFocus
+            data-autofocus
             value={name}
             maxLength={200}
             required
@@ -318,7 +318,7 @@ export function LocationEditor<T extends EditedPlace>({
         <ErrorList errors={error ? [error] : []} />
         <Field label="Nome do local">
           <input
-            autoFocus
+            data-autofocus
             required
             maxLength={200}
             value={name}
@@ -353,8 +353,14 @@ export function LocationEditor<T extends EditedPlace>({
             ))}
           </select>
         </Field>
-        <fieldset className="atlas-icon-field">
-          <legend>Ícone do local</legend>
+        <details className="atlas-icon-field">
+          <summary>
+            <MapIcon id={iconId} size={28} />
+            <span>
+              Ícone do local
+              <small>Segue a categoria. Toque para escolher outro.</small>
+            </span>
+          </summary>
           <div className="atlas-icon-grid">
             {MAP_ICONS.map((icon) => (
               <button
@@ -374,7 +380,7 @@ export function LocationEditor<T extends EditedPlace>({
               </button>
             ))}
           </div>
-        </fieldset>
+        </details>
         <Field
           label="Descrição e anotações"
           hint="História, NPCs, missões, segredos, tesouros…"

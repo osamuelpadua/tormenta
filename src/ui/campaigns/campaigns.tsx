@@ -5,6 +5,7 @@ import {
   useState,
   type ReactNode,
 } from "react";
+import { InitiativeTracker } from "./initiative";
 import { useLiveQuery } from "dexie-react-hooks";
 import {
   ArrowLeft,
@@ -45,6 +46,7 @@ import {
   Pill,
   ReferenceContext,
   Toggle,
+  type Notify,
 } from "../shared";
 import { Sheet, SkillModal } from "../sheet";
 import { XpAmount } from "../experience";
@@ -65,7 +67,7 @@ interface Props {
   ) => void;
   openOwnCharacter: (id: string) => void;
   onAccount: () => void;
-  notify: (text: string) => void;
+  notify: Notify;
   requestDice: RequestDice;
 }
 type Action =
@@ -253,7 +255,7 @@ function CreateCampaign({
           value={name}
           maxLength={80}
           onChange={(e) => setName(e.target.value)}
-          autoFocus
+          data-autofocus
         />
       </Field>
       <Field label="Descrição" hint="Opcional. Aparece para o grupo.">
@@ -304,7 +306,7 @@ function JoinCampaign({
           maxLength={20}
           autoCapitalize="characters"
           onChange={(e) => setCode(e.target.value.toUpperCase())}
-          autoFocus
+          data-autofocus
         />
       </Field>
     </Modal>
@@ -466,6 +468,7 @@ function CampaignPage(props: Props & { campaignId: string }) {
       </nav>
       {view === "table" && master && (
         <MasterTable
+          campaignId={campaign.id}
           seats={seats ?? []}
           onOpen={openSeat}
           onAction={setAction}
@@ -520,7 +523,7 @@ function MemberContext({
 }: {
   seat: Seat;
   master: boolean;
-  notify: (text: string) => void;
+  notify: Notify;
   requestDice: RequestDice;
   children: ReactNode;
 }) {
@@ -536,7 +539,7 @@ function MemberContext({
           `${character.name} · ${event.title}${event.detail ? `: ${event.detail}` : ""}`,
         );
       } catch (e) {
-        notify((e as Error).message);
+        notify((e as Error).message, { tone: "error" });
         throw e;
       }
     },
@@ -668,12 +671,14 @@ function SeatCard({
 }
 
 function MasterTable({
+  campaignId,
   seats,
   onOpen,
   onAction,
   notify,
 }: {
-  notify: (text: string) => void;
+  campaignId: string;
+  notify: Notify;
   seats: Seat[];
   onOpen: (seat: Seat) => void;
   onAction: (action: Action) => void;
@@ -727,6 +732,11 @@ function MasterTable({
           Atualizar
         </button>
       </div>
+      <InitiativeTracker
+        key={campaignId}
+        campaignId={campaignId}
+        characters={players.map((s) => s.character)}
+      />
       {!seats.length && (
         <Empty icon={<Users size={30} />} heading="A mesa está vazia">
           Convide o grupo em Participantes. Cada jogador escolhe o personagem
@@ -805,7 +815,7 @@ function GroupExperience({
   onClose,
 }: {
   seats: Seat[];
-  notify: (text: string) => void;
+  notify: Notify;
   onClose: () => void;
 }) {
   const [amount, setAmount] = useState(100);
@@ -1528,7 +1538,7 @@ function NoteEditor({
           value={title}
           maxLength={200}
           onChange={(e) => setTitle(e.target.value)}
-          autoFocus
+          data-autofocus
         />
       </Field>
       <Field label="Texto">

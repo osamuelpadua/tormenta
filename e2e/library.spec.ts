@@ -182,16 +182,16 @@ test("acervo: paginação, filtros de magia e aquisição usam os registros exis
   await page.getByPlaceholder("Pesquisar poderes…").fill("Sortudo");
   await page.getByRole("button", { name: "Sortudo", exact: true }).click();
   await page
-    .getByRole("button", { name: "Preparar aquisição", exact: true })
+    .getByRole("button", { name: "Escolher origem e detalhes", exact: true })
     .click();
   await expect(
-    page.getByRole("dialog", { name: "Biblioteca de poderes e habilidades" }),
+    page.getByRole("dialog", { name: "Adicionar poderes" }),
   ).toBeVisible();
   await page
-    .getByLabel("Origem e motivo", { exact: true })
+    .getByLabel("Anotação (opcional)", { exact: true })
     .fill("Treino autorizado na mesa");
   await page
-    .getByRole("button", { name: "Salvar escolhas (1)", exact: true })
+    .getByRole("button", { name: "Adicionar à ficha (1)", exact: true })
     .click();
   await expect(page.getByRole("dialog")).toHaveCount(0);
   await expect(page.getByPlaceholder("Pesquisar poderes…")).toHaveValue(
@@ -199,10 +199,10 @@ test("acervo: paginação, filtros de magia e aquisição usam os registros exis
   );
   await page.getByRole("button", { name: /Meus Poderes/ }).click();
   await expect(page.locator(".power-card")).toHaveCount(1);
-  await expect(page.locator(".power-card")).toContainText("Já adicionado");
+  await expect(page.locator(".power-card")).toContainText("nível");
   await page.getByRole("button", { name: "Sortudo", exact: true }).click();
   await expect(
-    page.getByRole("button", { name: "Preparar aquisição", exact: true }),
+    page.getByRole("button", { name: "Adicionar à ficha", exact: true }),
   ).toHaveCount(0);
   await page
     .getByRole("dialog")
@@ -213,6 +213,7 @@ test("acervo: paginação, filtros de magia e aquisição usam os registros exis
     .getByRole("button", { name: "Adicionar poder", exact: true })
     .click();
   const picker = page.getByRole("dialog");
+  await picker.getByRole("button", { name: "Livro inteiro" }).click();
   await picker.getByLabel("Origem da aprendizagem").selectOption("Mestre");
   await picker.getByPlaceholder("Pesquisar poderes…").fill("Sortudo");
   const owned = picker.getByRole("checkbox", {
@@ -221,6 +222,6 @@ test("acervo: paginação, filtros de magia e aquisição usam os registros exis
   await expect(owned).toBeChecked();
   await expect(owned).toBeDisabled();
   await expect(
-    picker.getByRole("button", { name: "Salvar escolhas (0)" }),
+    picker.getByRole("button", { name: "Adicionar à ficha (0)" }),
   ).toBeDisabled();
 });

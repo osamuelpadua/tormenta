@@ -13,6 +13,10 @@ O atlas é independente dos personagens. Abra **Mapas** na lateral do desktop ou
 - **Editar mapa** permite renomear, editar anotações e substituir a imagem. Ao substituir, as marcações mantêm suas posições relativas; uma mudança no território pode exigir reposicionamento.
 - Excluir um mapa remove seus locais e imagens exclusivas. Aethelgard também pode ser excluído e não reaparece automaticamente.
 
+A **régua** traça um caminho com vários pontos. Na primeira medida, informe quanto vale um trecho conhecido para definir a escala. O tempo de viagem segue a Tabela 6-4 (p. 270): 8 horas por dia, em km/h iguais à metade do deslocamento, com terreno difícil e clima ruim reduzindo à metade, cumulativamente. O livro não define a légua; o app usa 6,6 km. A escala de um mapa local acompanha o mapa; a de um mapa de campanha fica só no aparelho em que foi definida.
+
+O mapa reabre na última posição vista neste navegador. Clique direito ou toque longo marca um local no ponto. A categoria **Grupo de aventureiros** marca onde os aventureiros estão e permite ver a distância até outros locais.
+
 ## Imagens e funcionamento offline
 
 O arquivo com upscale fornecido pelo usuário, originalmente `aethelgard-hd.jpeg`, tem 6144 × 4096 pixels. Ele foi incorporado como `assets/maps/aethelgard.jpeg` antes da integração. A inspeção comparou composição e rótulos com a imagem original; o upscale fornecido apresenta alguns detalhes redesenhados e foi utilizado conforme autorização do usuário.
@@ -33,7 +37,7 @@ Coordenadas X/Y variam de 0 a 1, com origem no canto superior esquerdo. O domín
 
 O visualizador é carregado sob demanda e mantém sua instância durante alterações de locais. Tiles usam a área visível mais uma margem; os objetos de marcadores são reaproveitados e os que ficam fora da área ampliada são removidos. Pan e zoom não persistem coordenadas nem provocam atualização React a cada movimento. Object URLs, observadores, eventos e bitmaps são liberados ao terminar seu uso.
 
-As categorias estão em `src/data/map-categories.json`. Categoria e ícone têm identidades independentes, com fallback visual para referências desconhecidas. Os 33 tipos iniciais usam o sprite e os créditos de Game-icons.net existentes. `node scripts/build-entity-icons.mjs` regenera o sprite a partir do checkout indicado pelo script; usuários e builds recebem o resultado pronto.
+As categorias estão em `src/data/map-categories.json`. Categoria e ícone têm identidades independentes, com fallback visual para referências desconhecidas. Os 34 tipos iniciais usam o sprite e os créditos de Game-icons.net existentes. `node scripts/build-entity-icons.mjs` regenera o sprite a partir do checkout indicado pelo script; usuários e builds recebem o resultado pronto.
 
 ## Backups
 

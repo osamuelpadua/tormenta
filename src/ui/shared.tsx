@@ -11,14 +11,20 @@ import {
   isValidElement,
   type ReactElement,
 } from "react";
-import { BookOpen, Check, ChevronDown, Search, X } from "lucide-react";
+import { BookOpen, Check, ChevronDown, Pencil, Search, X } from "lucide-react";
 import type { Command } from "../domain/commands";
 import type { Character, DerivedValue, CatalogEntry } from "../domain/types";
 import { sign } from "../data/rules";
+export interface NoticeOptions {
+  tone?: "success" | "error";
+  // Offered inside the notification, e.g. to undo the operation.
+  action?: { label: string; run: () => void };
+}
+export type Notify = (text: string, options?: NoticeOptions) => void;
 export interface UIContext {
   character: Character;
   commit: (command: Command) => Promise<void>;
-  notify: (text: string) => void;
+  notify: Notify;
   openEntry: (entry: CatalogEntry) => void;
   openBook: (page: number, focus?: string) => void;
   // "master": another member's sheet in a campaign the user leads, where
@@ -49,6 +55,7 @@ export function Modal({
   toolbar,
   onEscape,
   titleIcon,
+  keepOpen = false,
 }: {
   title: string;
   subtitle?: string;
@@ -60,6 +67,8 @@ export function Modal({
   toolbar?: ReactNode;
   onEscape?: () => void;
   titleIcon?: ReactNode;
+  // Long forms: a stray click outside must not throw the work away.
+  keepOpen?: boolean;
 }) {
   const ref = useRef<HTMLDialogElement>(null);
   const titleId = useId();
@@ -67,6 +76,9 @@ export function Modal({
     const el = ref.current!;
     const previous = document.activeElement as HTMLElement;
     el.showModal();
+    // React focuses `autoFocus` fields before the dialog opens, which has no
+    // effect; the browser then picks the close button.
+    el.querySelector<HTMLElement>("[data-autofocus]")?.focus();
     if (openModals++ === 0) previousOverflow = document.body.style.overflow;
     document.body.style.overflow = "hidden";
     const viewport = window.visualViewport;
@@ -94,7 +106,7 @@ export function Modal({
         (onEscape ?? onClose)();
       }}
       onClick={(e) => {
-        if (e.target === e.currentTarget) onClose();
+        if (e.target === e.currentTarget && !keepOpen) onClose();
       }}
     >
       <div className="modal-shell">
@@ -155,6 +167,7 @@ export function NumberField({
   min,
   max,
   step = 1,
+  autoFocus = false,
 }: {
   label: string;
   value: number;
@@ -162,11 +175,16 @@ export function NumberField({
   min?: number;
   max?: number;
   step?: number;
+  autoFocus?: boolean;
 }) {
   return (
     <Field label={label}>
       <input
         type="number"
+        inputMode={min !== undefined && min >= 0 ? "numeric" : undefined}
+        data-autofocus={autoFocus || undefined}
+        // Typing replaces the current number instead of appending to it.
+        onFocus={(e) => e.currentTarget.select()}
         value={value}
         onChange={(e) => onChange(Number(e.target.value))}
         min={min}
@@ -252,6 +270,7 @@ export function Calculation({
   unit = "",
   compact = false,
   icon,
+  onAdjust,
 }: {
   label: string;
   value: DerivedValue;
@@ -259,9 +278,15 @@ export function Calculation({
   unit?: string;
   compact?: boolean;
   icon?: ReactNode;
+  // Offers to change this number, next to where it comes from.
+  onAdjust?: () => void;
 }) {
+  const adjusted = value.components.some((c) => c.manual);
   return (
-    <details className={`calculation ${compact ? "compact" : ""}`}>
+    <details
+      className={`calculation ${compact ? "compact" : ""}`}
+      data-adjusted={adjusted || undefined}
+    >
       <summary>
         {icon && (
           <i className="attribute-symbol" aria-hidden="true">
@@ -293,6 +318,12 @@ export function Calculation({
             {unit}
           </b>
         </div>
+        {onAdjust && (
+          <button className="button small adjust-button" onClick={onAdjust}>
+            <Pencil size={14} />
+            Ajustar valor
+          </button>
+        )}
       </div>
     </details>
   );

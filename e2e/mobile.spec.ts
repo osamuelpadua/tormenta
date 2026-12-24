@@ -123,8 +123,10 @@ test("celular: atalhos, dano, histórico e inventário funcionam com toque", asy
     .tap();
   await expect(page.locator("#sheet-attacks")).toBeFocused();
   const top = (await page.locator("#sheet-attacks").boundingBox())!.y;
-  expect(top).toBeGreaterThanOrEqual(64);
-  expect(top).toBeLessThan(110);
+  // Right below the shortcuts, which stay in place while scrolling.
+  const bar = (await page.locator(".sheet-shortcuts").boundingBox())!;
+  expect(top).toBeGreaterThanOrEqual(bar.y + bar.height);
+  expect(top).toBeLessThan(150);
   await page
     .locator(".mobile-nav")
     .getByRole("button", { name: "Combate", exact: true })
@@ -188,11 +190,13 @@ test("320px: edição, evolução, condições e catálogos ficam dentro das jan
   await loadBudrik(page);
   await page.getByRole("button", { name: "Editar ficha", exact: true }).tap();
   for (const name of [
+    "Valores",
     "Identidade",
+    "História",
     "Atributos e perícias",
+    "Níveis e classe",
     "Ataques",
-    "Ajustes",
-    "Escolhas internas",
+    "Bônus extras",
   ]) {
     await page
       .locator(".tabs")

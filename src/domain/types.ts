@@ -45,6 +45,8 @@ export interface Component {
   applied: boolean;
   reason?: string;
   page?: number;
+  // Set by the player instead of coming from the rules.
+  manual?: boolean;
 }
 export interface DerivedValue {
   total: number;

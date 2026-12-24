@@ -1,7 +1,8 @@
 import { useState } from "react";
-import { Sparkles, Star, TrendingUp } from "lucide-react";
+import { Route, Sparkles, Star, TrendingUp } from "lucide-react";
 import { XP } from "../data/rules";
 import { advancementXp } from "../domain/evolution";
+import { journey } from "../domain/repertoire";
 import type { Character } from "../domain/types";
 import {
   AsyncButton,
@@ -31,11 +32,18 @@ export function experience(c: Character) {
 }
 const format = (n: number) => n.toLocaleString("pt-BR");
 
-export function ExperienceBar({ onEvolve }: { onEvolve?: () => void }) {
+export function ExperienceBar({
+  onEvolve,
+  onJourney,
+}: {
+  onEvolve?: () => void;
+  onJourney?: () => void;
+}) {
   const { character: c } = useApp();
   const { owner, effects } = useAccess();
   const [open, setOpen] = useState(false);
   const xp = experience(c);
+  const next = xp.next === undefined ? undefined : journey(c)[xp.level];
   return (
     <section className="xp-strip" aria-label="Experiência">
       <div className="xp-strip-level" aria-hidden="true">
@@ -68,9 +76,25 @@ export function ExperienceBar({ onEvolve }: { onEvolve?: () => void }) {
             <div style={{ width: `${xp.progress * 100}%` }} />
           </div>
         )}
+        {next && (
+          <small className="xp-next">
+            No nível {next.level}:{" "}
+            {next.gains.map((g) => g.name).join(" · ") || "mais PV e PM"}
+          </small>
+        )}
       </div>
+      {onJourney && owner && (
+        <button className="button small" onClick={onJourney}>
+          <Route size={15} />
+          Ver evolução
+        </button>
+      )}
       {xp.next !== undefined && owner && onEvolve && (
-        <button className="button primary small" onClick={onEvolve}>
+        <button
+          // Stands out only when there is a level waiting to be taken.
+          className={`button small${xp.ready ? " primary" : ""}`}
+          onClick={onEvolve}
+        >
           <TrendingUp size={15} />
           Evoluir
         </button>

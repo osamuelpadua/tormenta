@@ -18,10 +18,23 @@ import {
   List,
   Search,
   Eye,
+  Ruler,
+  Tag,
   EyeOff,
 } from "lucide-react";
 import { db } from "../../storage/database";
-import { deleteLocation, deleteMap, saveLocation } from "../../storage/maps";
+import {
+  deleteLocation,
+  deleteMap,
+  saveLocation,
+  saveMap,
+} from "../../storage/maps";
+import {
+  distanceOf,
+  formatDistance,
+  type MapScale,
+} from "../../domain/map-measure";
+import { RulerPanel } from "./ruler";
 import type {
   AtlasMap,
   MapAsset,
@@ -111,7 +124,7 @@ export default function Maps({
         </p>
         <span>
           <MapGlyph size={16} />
-          {maps?.length ?? 0} mapas
+          {maps?.length ?? 0} {maps?.length === 1 ? "mapa" : "mapas"}
         </span>
       </div>
       {maps === undefined ? (
@@ -236,7 +249,7 @@ function MapCard({
           <h2>{map.name}</h2>
           <span>
             <MapPin size={14} />
-            {count ?? 0} locais
+            {count ?? 0} {count === 1 ? "local" : "locais"}
           </span>
         </div>
         {map.notes && <p>{map.notes}</p>}
@@ -355,6 +368,8 @@ export interface MapBinding {
   locations: Place[] | undefined;
   canSecret: boolean;
   savedMessage: string;
+  scale?: MapScale;
+  saveScale: (scale: MapScale) => Promise<void>;
   save: (input: PlaceInput, previous?: Place) => Promise<Place>;
   remove: (place: Place) => Promise<void>;
   editMap: (close: () => void) => ReactNode;
@@ -382,6 +397,15 @@ function LocalMapWorkspace({
         locations,
         canSecret: false,
         savedMessage: "Local salvo neste dispositivo.",
+        scale: map.scale,
+        saveScale: async (scale) => {
+          await saveMap(
+            db,
+            { name: map.name, notes: map.notes, scale },
+            undefined,
+            map,
+          );
+        },
         save: (input, previous) => saveLocation(db, input, previous),
         remove: (place) => deleteLocation(db, place),
         editMap: (close) => (
@@ -413,7 +437,9 @@ export function MapWorkspace({
   const { map, asset, locations } = binding;
   const viewer = useRef<ViewerHandle>(null);
   const compact = useCompact();
-  const [mode, setMode] = useState<"browse" | "add" | "move">("browse");
+  const [mode, setMode] = useState<"browse" | "add" | "move" | "measure">(
+    "browse",
+  );
   const [selectedId, setSelected] = useState<string>();
   const selected = locations?.find((location) => location.id === selectedId);
   const [editingMap, setEditingMap] = useState(false);
@@ -427,6 +453,11 @@ export function MapWorkspace({
   }>();
   const [showList, setShowList] = useState(false);
   const [query, setQuery] = useState("");
+  const [category, setCategory] = useState("");
+  const [path, setPath] = useState<MapPoint[]>([]);
+  const [labels, setLabels] = useState(
+    () => localStorage.getItem("tormenta-map-labels") !== "off",
+  );
   const [showNotes, setShowNotes] = useState(false);
   const [deleting, setDeleting] = useState<Place>();
   const [moveError, setMoveError] = useState("");
@@ -444,6 +475,7 @@ export function MapWorkspace({
   const cancelMode = () => {
     setMode("browse");
     setMoving(undefined);
+    setPath([]);
     setMoveError("");
   };
   useEffect(() => {
@@ -461,7 +493,29 @@ export function MapWorkspace({
     setSelected(location.id);
     if (compact) setShowList(false);
   };
-  const filtered = (locations ?? [])
+  // Categories in use, so the filter only offers what the map has.
+  const categories = [...new Set((locations ?? []).map((l) => l.categoryId))]
+    .map((id) => ({
+      id,
+      name: categoryName(id),
+      count: locations!.filter((l) => l.categoryId === id).length,
+    }))
+    .sort((a, b) => a.name.localeCompare(b.name, "pt-BR"));
+  const activeCategory = categories.some((c) => c.id === category)
+    ? category
+    : "";
+  const shown = (locations ?? []).filter(
+    (l) => !activeCategory || l.categoryId === activeCategory,
+  );
+  const party = locations?.find((l) => l.categoryId === "party");
+  const startRuler = (from?: MapPoint) => {
+    setMoving(undefined);
+    setSelected(undefined);
+    setShowList(false);
+    setPath(from ? [{ x: from.x, y: from.y }] : []);
+    setMode("measure");
+  };
+  const filtered = shown
     .filter((location) =>
       `${location.name} ${categoryName(location.categoryId)}`
         .toLocaleLowerCase("pt-BR")
@@ -486,13 +540,41 @@ export function MapWorkspace({
           onChange={(event) => setQuery(event.target.value)}
         />
       </label>
+      {categories.length > 1 && (
+        <div
+          className="atlas-categories"
+          role="group"
+          aria-label="Filtrar por categoria"
+        >
+          <button
+            aria-pressed={!activeCategory}
+            onClick={() => setCategory("")}
+          >
+            Todos <small>{locations.length}</small>
+          </button>
+          {categories.map((c) => (
+            <button
+              key={c.id}
+              aria-pressed={activeCategory === c.id}
+              onClick={() => setCategory(activeCategory === c.id ? "" : c.id)}
+            >
+              {c.name} <small>{c.count}</small>
+            </button>
+          ))}
+        </div>
+      )}
       <div className="atlas-location-list">
         {filtered.map((location) => (
           <button
             key={location.id}
             aria-current={location.id === selectedId || undefined}
             onClick={() => {
-              viewer.current?.focus(location);
+              viewer.current?.focus(
+                location,
+                compact
+                  ? { bottom: innerHeight * 0.45 }
+                  : { left: 318, right: 352 },
+              );
               openLocation(location);
             }}
           >
@@ -540,6 +622,15 @@ export function MapWorkspace({
           notify(mapError(err));
         }
       }}
+      distance={
+        party && binding.scale && party.id !== selected.id
+          ? formatDistance(
+              distanceOf([party, selected], asset, binding.scale),
+              binding.scale.unit,
+            )
+          : undefined
+      }
+      onMeasure={() => startRuler(selected)}
       onEdit={() => setForm({ location: selected, point: selected })}
       onMove={() => {
         setMoving({
@@ -591,6 +682,16 @@ export function MapWorkspace({
           <span>Locais</span>
         </button>
         <button
+          className={`atlas-bar-button${mode === "measure" ? " active" : ""}`}
+          aria-pressed={mode === "measure"}
+          aria-label="Régua e viagem"
+          title="Medir distância e tempo de viagem"
+          onClick={() => (mode === "measure" ? cancelMode() : startRuler())}
+        >
+          <Ruler size={19} />
+          <span>Régua</span>
+        </button>
+        <button
           className="atlas-bar-button"
           aria-label="Anotações do mapa"
           title="Anotações do mapa"
@@ -609,6 +710,17 @@ export function MapWorkspace({
         </button>
       </header>
       <div className="atlas-zoom-controls" role="group" aria-label="Zoom">
+        <button
+          aria-label="Mostrar nomes dos locais"
+          title={labels ? "Ocultar nomes" : "Mostrar nomes"}
+          aria-pressed={labels}
+          onClick={() => {
+            localStorage.setItem("tormenta-map-labels", labels ? "off" : "on");
+            setLabels(!labels);
+          }}
+        >
+          <Tag size={18} />
+        </button>
         <button
           aria-label="Aumentar zoom"
           title="Aumentar zoom"
@@ -641,8 +753,8 @@ export function MapWorkspace({
         <p className="atlas-hint" aria-hidden="true">
           <Compass size={15} />
           {compact
-            ? "Arraste para explorar · dois dedos para ampliar"
-            : "Arraste para explorar · role para ampliar"}
+            ? "Dois dedos para ampliar · segure para marcar"
+            : "Role para ampliar · botão direito para marcar um local"}
         </p>
       )}
       {listOpen && (
@@ -660,7 +772,20 @@ export function MapWorkspace({
           {locationList}
         </aside>
       )}
-      {mode !== "browse" && (
+      {mode === "measure" && (
+        <RulerPanel
+          points={path}
+          asset={asset}
+          scale={binding.scale}
+          onScale={async (scale) => {
+            await binding.saveScale(scale);
+            notify("Escala do mapa definida.");
+          }}
+          onPoints={setPath}
+          onClose={cancelMode}
+        />
+      )}
+      {(mode === "add" || mode === "move") && (
         <div className="atlas-mode-banner" role="status">
           <span>
             {mode === "add"
@@ -712,7 +837,11 @@ export function MapWorkspace({
         <MapViewer
           ref={viewer}
           asset={asset}
-          locations={locations ?? []}
+          viewKey={map.id}
+          labels={labels}
+          path={path}
+          onMeasure={(point) => setPath((current) => [...current, point])}
+          locations={shown}
           selectedId={selectedId}
           mode={mode}
           moving={moving}
@@ -764,6 +893,7 @@ export function MapWorkspace({
           onSaved={(location) => {
             setForm(undefined);
             setMode("browse");
+            setCategory("");
             setSelected(location.id);
             notify(binding.savedMessage);
           }}
@@ -839,7 +969,12 @@ function LocationDetails({
   onEdit,
   onMove,
   onDelete,
+  onMeasure,
+  distance,
 }: {
+  onMeasure: () => void;
+  // From the party marker, in a straight line.
+  distance?: string;
   location: Place;
   canSecret: boolean;
   onSecret: (secret: boolean) => Promise<void>;
@@ -862,6 +997,11 @@ function LocationDetails({
         <span className="eyebrow">{categoryName(location.categoryId)}</span>
         <h2>{location.name}</h2>
       </div>
+      {distance && (
+        <p className="atlas-party-distance">
+          <Compass size={16} />A {distance} do grupo, em linha reta
+        </p>
+      )}
       <p className="atlas-prose">
         {location.notes ||
           "Nenhuma anotação por enquanto. Que histórias este lugar guarda?"}
@@ -874,6 +1014,10 @@ function LocationDetails({
         <button className="button" onClick={onMove}>
           <Move size={16} />
           Mover
+        </button>
+        <button className="button" onClick={onMeasure}>
+          <Ruler size={16} />
+          Medir daqui
         </button>
         <button className="button atlas-danger" onClick={onDelete}>
           <Trash2 size={16} />

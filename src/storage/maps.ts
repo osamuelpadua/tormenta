@@ -1,6 +1,7 @@
 import type { CharacterDatabase } from "./database";
 import type { AtlasMap, MapLocation, PreparedMapImage } from "../domain/maps";
 import { tileCoordinates } from "../domain/maps";
+import type { MapScale } from "../domain/map-measure";
 import {
   atlasMapSchema,
   mapAssetSchema,
@@ -97,7 +98,7 @@ export async function removeUnusedAsset(
 }
 export async function saveMap(
   db: CharacterDatabase,
-  input: { name: string; notes: string },
+  input: { name: string; notes: string; scale?: MapScale },
   image?: PreparedMapImage,
   previous?: AtlasMap,
 ) {

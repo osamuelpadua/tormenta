@@ -11,24 +11,28 @@ import {
 import { useLiveQuery } from "dexie-react-hooks";
 import { useRegisterSW } from "virtual:pwa-register/react";
 import {
+  Activity,
   ArrowRight,
   Backpack,
   BookOpen,
   Check,
   ChevronDown,
+  CircleAlert,
   CircleHelp,
   Dices,
   Download,
-  Feather,
+  Flame,
   HardDrive,
   History,
   LayoutDashboard,
   MoreHorizontal,
   Menu,
   Map as MapIcon,
+  Moon,
   Pencil,
   Plus,
   ScrollText,
+  Search,
   Shield,
   Sparkles,
   Star,
@@ -54,7 +58,9 @@ import {
   AttackModal,
   ConditionModal,
   UseModal,
+  Vitals,
 } from "./ui/play";
+import { QuickSearch, type QuickDestination } from "./ui/quick-search";
 import { Sheet, SkillModal } from "./ui/sheet";
 import { Library } from "./ui/library";
 import { EntryDetails } from "./ui/entry-details";
@@ -62,12 +68,15 @@ import { useReferenceNavigation } from "./ui/reference-navigation";
 import "./ui/library.css";
 import { CoinsModal, Inventory, ItemModal } from "./ui/inventory";
 import { Evolution } from "./ui/evolution";
+import { Editor, type EditorTab } from "./ui/editor";
+import { ValueModal } from "./ui/adjust";
+import { CustomPowerModal } from "./ui/powers";
+import { Journey } from "./ui/journey";
 import {
   AddEntry,
   BackupModal,
   BookModal,
   DiceModal,
-  Editor,
   HistoryModal,
 } from "./ui/manage";
 import {
@@ -78,6 +87,7 @@ import {
   Modal,
   Pill,
   SourceButton,
+  type NoticeOptions,
 } from "./ui/shared";
 import "./styles.css";
 import "./ui/mobile.css";
@@ -86,6 +96,8 @@ import "./ui/entity-icon.css";
 import "./ui/controls.css";
 import "./ui/book.css";
 import "./ui/mobile-workspace.css";
+import "./ui/table.css";
+import "./ui/character.css";
 import { EntityIcon } from "./ui/entity-icon";
 import {
   InstallDialog,
@@ -111,16 +123,20 @@ type ModalState =
         | "backup"
         | "history"
         | "dice"
-        | "edit"
         | "evolve"
+        | "journey"
         | "condition"
         | "coins"
         | "archive"
         | "help"
-        | "install";
+        | "install"
+        | "search";
     }
   | { kind: "account"; signup?: boolean }
   | { kind: "tools" }
+  | { kind: "edit"; tab?: EditorTab }
+  | { kind: "adjust"; target: string }
+  | { kind: "custom"; id?: string; spells: boolean }
   | { kind: "resource"; mode: "damage" | "hp" | "mp" | "rest" }
   | { kind: "attack"; id: string }
   | { kind: "skill"; id: string }
@@ -144,7 +160,7 @@ const NAV = [
   {
     id: "powers",
     name: "Poderes",
-    icon: FlameIcon,
+    icon: Flame,
     description: "O que torna seu personagem único.",
   },
   {
@@ -160,9 +176,6 @@ const NAV = [
     description: "Tudo o que você leva para a aventura.",
   },
 ] as const;
-function FlameIcon({ size = 20 }: { size?: number }) {
-  return <Feather size={size} />;
-}
 export default function App() {
   const { requestDice, diceDialog } = usePhysicalDice();
   const sync = useSyncStatus();
@@ -188,17 +201,20 @@ export default function App() {
   const { route, setTab } = navigation;
   const tab = route.tab;
   const [modal, setModal] = useState<ModalState>(null);
-  const [toast, setToast] = useState("");
+  const [toast, setToast] = useState<{ text: string } & NoticeOptions>();
   const toastTimer = useRef<ReturnType<typeof setTimeout> | undefined>(
     undefined,
   );
   const [online, setOnline] = useState(navigator.onLine);
   const c = characters?.find((c) => c.id === selected) ?? characters?.[0];
   const nav = NAV.find((n) => n.id === tab)!;
-  const notify = useCallback((text: string) => {
-    setToast(text);
+  const notify = useCallback((text: string, options: NoticeOptions = {}) => {
+    setToast({ text, ...options });
     clearTimeout(toastTimer.current);
-    toastTimer.current = setTimeout(() => setToast(""), 6500);
+    toastTimer.current = setTimeout(
+      () => setToast(undefined),
+      options.action || options.tone === "error" ? 8000 : 5000,
+    );
   }, []);
   const installation = useAppInstall(notify);
   const showInstall = () => {
@@ -227,6 +243,7 @@ export default function App() {
     onRegisterError: () =>
       notify(
         "Não foi possível preparar o uso offline. Recarregue quando houver conexão.",
+        { tone: "error" },
       ),
   });
   useEffect(() => {
@@ -244,6 +261,22 @@ export default function App() {
   useEffect(() => {
     window.scrollTo({ top: 0, behavior: "instant" });
   }, [tab]);
+  // Ctrl/Cmd+K anywhere, or "/" outside a field, opens the quick search.
+  useEffect(() => {
+    const key = (event: KeyboardEvent) => {
+      const typing = (event.target as HTMLElement | null)?.closest?.(
+        "input, textarea, select, [contenteditable]",
+      );
+      const shortcut =
+        ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "k") ||
+        (event.key === "/" && !typing);
+      if (!shortcut || document.querySelector("dialog[open]")) return;
+      event.preventDefault();
+      setModal({ kind: "search" });
+    };
+    window.addEventListener("keydown", key);
+    return () => window.removeEventListener("keydown", key);
+  }, []);
   const close = () => setModal(null);
   const commit = useCallback(
     (command: Command) => {
@@ -252,19 +285,29 @@ export default function App() {
         try {
           const prepared = await prepareCommand(c, command, requestDice);
           await db.dispatch(c.id, c.revision, prepared, uid());
-          const result = ["roll", "attack", "use"].includes(command.type)
-            ? await db.history
-                .where("characterId")
-                .equals(c.id)
-                .filter((e) => e.before?.revision === c.revision && !e.undone)
-                .last()
-            : undefined;
-          const message = result
-            ? `${result.title}: ${result.detail}`
-            : "Alteração salva neste dispositivo.";
-          notify(message);
+          const result = await db.history
+            .where("characterId")
+            .equals(c.id)
+            .filter((e) => e.before?.revision === c.revision && !e.undone)
+            .last();
+          if (!result) return;
+          notify(
+            result.detail ? `${result.title}: ${result.detail}` : result.title,
+            {
+              action: {
+                label: "Desfazer",
+                run: () =>
+                  void db
+                    // The revision this operation produced: refuses to undo
+                    // when something else changed the sheet meanwhile.
+                    .undo(c.id, c.revision + 1)
+                    .then(() => notify(`Desfeito: ${result.title}.`))
+                    .catch((e: Error) => notify(e.message, { tone: "error" })),
+              },
+            },
+          );
         } catch (e) {
-          notify((e as Error).message);
+          notify((e as Error).message, { tone: "error" });
           throw e;
         }
       })();
@@ -285,8 +328,100 @@ export default function App() {
     setModal({ kind: "resource", mode });
   const onAttack = (id: string) => setModal({ kind: "attack", id });
   const onCondition = () => setModal({ kind: "condition" });
-  const onEdit = () => setModal({ kind: "edit" });
+  const onEdit = (tab?: EditorTab) => setModal({ kind: "edit", tab });
+  const onAdjust = (target: string) => setModal({ kind: "adjust", target });
   const onUse = (entry: CatalogEntry) => setModal({ kind: "use", entry });
+  const icon = 20;
+  const destinations: QuickDestination[] = [
+    ...(c
+      ? NAV.map((n) => ({
+          id: `tab:${n.id}`,
+          name: n.name,
+          detail: n.description,
+          icon: <n.icon size={icon} />,
+          run: () => setTab(n.id),
+        }))
+      : []),
+    {
+      id: "tab:maps",
+      name: "Mapas",
+      detail: "Explore e meça distâncias no seu atlas",
+      keywords: "atlas viagem regua distancia",
+      icon: <MapIcon size={icon} />,
+      run: () => setTab("maps"),
+    },
+    ...(backend
+      ? [
+          {
+            id: "tab:campaigns",
+            name: "Campanhas",
+            detail: "Seu grupo e a mesa do mestre",
+            keywords: "mestre mesa grupo iniciativa",
+            icon: <Users size={icon} />,
+            run: () => navigation.openCampaign(),
+          },
+        ]
+      : []),
+    ...(c
+      ? [
+          {
+            id: "tool:dice",
+            name: "Rolar dados",
+            detail: "No app ou com os dados da mesa",
+            keywords: "rolador d20 dado",
+            icon: <Dices size={icon} />,
+            run: () => setModal({ kind: "dice" }),
+          },
+          {
+            id: "tool:edit",
+            name: "Editar ficha",
+            detail: "Valores, perícias, níveis, ataques e história",
+            keywords: "ajustar mudar atributos bonus",
+            icon: <Pencil size={icon} />,
+            run: () => onEdit(),
+          },
+          {
+            id: "tool:journey",
+            name: "Evolução",
+            detail: "Sua trajetória e os próximos níveis",
+            keywords: "nivel evoluir trilha progresso",
+            icon: <TrendingUp size={icon} />,
+            run: () => setModal({ kind: "journey" }),
+          },
+          {
+            id: "tool:rest",
+            name: "Descansar",
+            detail: "Recupere PV e PM",
+            keywords: "descanso dormir recuperar",
+            icon: <Moon size={icon} />,
+            run: () => onResource("rest"),
+          },
+          {
+            id: "tool:condition",
+            name: "Adicionar condição ou efeito",
+            detail: "Abalado, caído, atordoado…",
+            icon: <Activity size={icon} />,
+            run: onCondition,
+          },
+          {
+            id: "tool:history",
+            name: "Diário da aventura",
+            detail: "Histórico e desfazer",
+            keywords: "historico desfazer log",
+            icon: <History size={icon} />,
+            run: () => setModal({ kind: "history" }),
+          },
+        ]
+      : []),
+    {
+      id: "tool:book",
+      name: "Livro de referência",
+      detail: "Digite um número para ir direto à página",
+      keywords: "regras pdf",
+      icon: <BookOpen size={icon} />,
+      run: () => openBook(17),
+    },
+  ];
   const modalContent = () => {
     if (!modal) return null;
     if (modal.kind === "tools")
@@ -407,6 +542,19 @@ export default function App() {
           </p>
         </Modal>
       );
+    if (modal.kind === "search")
+      return (
+        <QuickSearch
+          character={c}
+          destinations={destinations}
+          onClose={close}
+          onSkill={(id) => setModal({ kind: "skill", id })}
+          onAttack={onAttack}
+          onEntry={openEntry}
+          onItem={(item) => setModal({ kind: "item", item })}
+          onBook={(page) => openBook(page)}
+        />
+      );
     if (modal.kind === "install")
       return <InstallDialog installation={installation} onClose={close} />;
     if (modal.kind === "account")
@@ -446,12 +594,17 @@ export default function App() {
               iniciativa, inicie e encerre seu turno e avance as rodadas.
               Informe acontecimentos externos quando afetarem suas habilidades.
             </p>
-            <h3>Dados físicos na mesa</h3>
+            <h3>Encontre qualquer coisa</h3>
             <p>
-              Consulte os bônus e role seus próprios dados. Registrar testes de
-              perícia é opcional. Ao registrar ataques ou efeitos com dados,
-              informe os resultados da mesa; o app soma os bônus e atualiza a
-              ficha.
+              Use a lupa no topo, ou Ctrl+K, para achar perícias, ataques,
+              magias, condições, itens e páginas do livro sem trocar de tela.
+            </p>
+            <h3>Dados físicos ou no app</h3>
+            <p>
+              Consulte os bônus e role seus próprios dados, ou toque em Rolar no
+              app. Registrar testes de perícia é opcional. Ao registrar ataques
+              ou efeitos com dados, informe os resultados da mesa; o app soma os
+              bônus e atualiza a ficha. Errou? Toque em Desfazer no aviso.
             </p>
             <h3>Seus dados ficam com você</h3>
             <p>
@@ -496,7 +649,26 @@ export default function App() {
       case "dice":
         return <DiceModal onClose={close} />;
       case "edit":
-        return <Editor onClose={close} />;
+        return <Editor initial={modal.tab} onClose={close} />;
+      case "adjust":
+        return <ValueModal target={modal.target} onClose={close} />;
+      case "custom":
+        return (
+          <CustomPowerModal
+            id={modal.id}
+            spells={modal.spells}
+            onClose={close}
+          />
+        );
+      case "journey":
+        return (
+          <Journey
+            onEvolve={() => setModal({ kind: "evolve" })}
+            onAdd={() => setModal({ kind: "add", spells: false })}
+            onCustom={(id) => setModal({ kind: "custom", id, spells: false })}
+            onClose={close}
+          />
+        );
       case "evolve":
         return <Evolution key={c.id} onClose={close} />;
       case "condition":
@@ -506,7 +678,13 @@ export default function App() {
       case "attack":
         return <AttackModal attackId={modal.id} onClose={close} />;
       case "skill":
-        return <SkillModal skillId={modal.id} onClose={close} />;
+        return (
+          <SkillModal
+            skillId={modal.id}
+            onAdjust={() => onAdjust(`skill:${modal.id}`)}
+            onClose={close}
+          />
+        );
       case "use":
         return (
           <UseModal entry={modal.entry} onClose={close} onAttack={onAttack} />
@@ -733,6 +911,7 @@ export default function App() {
             <button
               className="icon-button"
               aria-label="Criar personagem"
+              title="Novo personagem"
               onClick={() => setModal({ kind: "create" })}
             >
               <Plus size={20} />
@@ -756,6 +935,16 @@ export default function App() {
             </strong>
           </div>
           <div className="topbar-tools">
+            <button
+              className="topbar-search"
+              aria-label="Busca rápida"
+              title="Busca rápida (Ctrl+K)"
+              onClick={() => setModal({ kind: "search" })}
+            >
+              <Search size={18} />
+              <span>Buscar perícia, magia, regra…</span>
+              <kbd>Ctrl K</kbd>
+            </button>
             <span
               className="local-status"
               data-state={
@@ -823,8 +1012,7 @@ export default function App() {
             </button>
           </div>
         )}
-        {!(tab === "maps" && route.mapId) &&
-          !route.campaignMapId &&
+        {tab === "sheet" &&
           // One invitation at a time: the account first, then installing.
           (accountPrompt.show ? (
             <AccountRecommendation
@@ -885,7 +1073,7 @@ export default function App() {
                   <p>{nav.description}</p>
                 </div>
                 <div className="heading-actions">
-                  <button className="button" onClick={onEdit}>
+                  <button className="button" onClick={() => onEdit()}>
                     <Pencil size={15} />
                     Editar ficha
                   </button>
@@ -925,6 +1113,7 @@ export default function App() {
                     )}
                   </p>
                 </div>
+                {tab !== "sheet" && <Vitals onResource={onResource} />}
                 <div className="level-seal">
                   <strong>{c.levels.length}</strong>
                   <span>NÍVEL</span>
@@ -974,6 +1163,8 @@ export default function App() {
                   onEdit={onEdit}
                   onSkill={(id) => setModal({ kind: "skill", id })}
                   onEvolve={() => setModal({ kind: "evolve" })}
+                  onAdjust={onAdjust}
+                  onJourney={() => setModal({ kind: "journey" })}
                 />
               )}{" "}
               {tab === "combat" && (
@@ -993,6 +1184,9 @@ export default function App() {
                     setModal({ kind: "add", spells: tab === "spells" })
                   }
                   onUse={onUse}
+                  onCustom={(id) =>
+                    setModal({ kind: "custom", id, spells: tab === "spells" })
+                  }
                 />
               )}{" "}
               {tab === "inventory" && (
@@ -1052,10 +1246,32 @@ export default function App() {
         </nav>
       </div>
       {toast && (
-        <div className="toast" role="status">
-          <Check size={17} />
-          <span>{toast}</span>
-          <button aria-label="Fechar notificação" onClick={() => setToast("")}>
+        <div
+          className="toast"
+          data-tone={toast.tone}
+          role={toast.tone === "error" ? "alert" : "status"}
+        >
+          {toast.tone === "error" ? (
+            <CircleAlert size={18} />
+          ) : (
+            <Check size={17} />
+          )}
+          <span>{toast.text}</span>
+          {toast.action && (
+            <button
+              className="toast-action"
+              onClick={() => {
+                setToast(undefined);
+                toast.action!.run();
+              }}
+            >
+              {toast.action.label}
+            </button>
+          )}
+          <button
+            aria-label="Fechar notificação"
+            onClick={() => setToast(undefined)}
+          >
             <X size={15} />
           </button>
         </div>
@@ -1087,15 +1303,15 @@ export default function App() {
   );
   return (
     <ReferenceContext.Provider value={{ openEntry, openBook }}>
-      {c ? (
-        <AppContext.Provider
-          value={{ character: c, commit, notify, openEntry, openBook }}
-        >
-          {body}
-        </AppContext.Provider>
-      ) : (
-        body
-      )}
+      {/* Always the same tree: wrapping only once a character loads would
+          remount everything and empty a dialog that is already open. */}
+      <AppContext.Provider
+        value={
+          c ? { character: c, commit, notify, openEntry, openBook } : null!
+        }
+      >
+        {body}
+      </AppContext.Provider>
     </ReferenceContext.Provider>
   );
 }

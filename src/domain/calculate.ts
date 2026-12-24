@@ -73,6 +73,7 @@ export function value(base: Component[], mods: Modifier[] = []): DerivedValue {
               : undefined
           : "Não acumula com o efeito mais forte da mesma fonte.",
         page: m.page,
+        ...(m.source === "ajuste" ? { manual: true } : {}),
       });
     }
   }

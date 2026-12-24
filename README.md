@@ -34,13 +34,21 @@ O navegador controla a confirmação final e a criação do ícone; o site não 
 
 Na primeira abertura, o app já mostra **Budrik**, anão bárbaro de nível 6, como personagem de exemplo, com 69/98 PV e 12/18 PM. A ficha pode ser editada normalmente. O exemplo só é adicionado uma vez em uma base sem personagens nem fichas arquivadas; fichas existentes são preservadas, e arquivar Budrik não faz ele reaparecer.
 
-Os dados são físicos, rolados na mesa. Consulte os bônus na ficha; registrar um teste de perícia é opcional. Ao informar o d20, o app soma os modificadores e compara com a CD, se preenchida. Ataques, efeitos com dados e a criação por rolagem pedem os resultados físicos antes de concluir. Cancelar esse registro preserva a ficha e os recursos. Os dados informados ficam no histórico e nos backups.
+Os dados são físicos por padrão; **Rolar no app** aparece como opção para quem não tem dados à mão, e o histórico registra a diferença. Consulte os bônus na ficha; registrar um teste de perícia é opcional. Ao informar o d20, o app soma os modificadores e compara com a CD, se preenchida. Ataques, efeitos com dados e a criação por rolagem pedem os resultados físicos antes de concluir. Cancelar esse registro preserva a ficha e os recursos. Os dados informados ficam no histórico e nos backups.
 
-1. Crie o personagem pelo assistente. Distribua os atributos, escolha raça, classe, origem, devoção, perícias, poderes, equipamento e magias. A revisão mostra escolhas pendentes e permite registrar exceções autorizadas com motivo.
+1. Crie o personagem pelo assistente. Distribua os atributos, escolha raça, classe, origem, devoção, perícias, poderes, equipamento e magias. A revisão mostra escolhas pendentes e permite registrar exceções autorizadas com motivo. O rascunho fica guardado neste navegador até a ficha ser salva.
 2. No Inventário, diferencie itens guardados, carregados, vestidos e empunhados. Armas empunhadas aparecem nos ataques; munição é controlada em unidades.
 3. Em Combate, informe a iniciativa e avance início do turno, fim do turno e rodada separadamente. Aplique dano com a prévia, sustente efeitos e informe acontecimentos externos relevantes. Ataque Especial, Golpe Divino e ataques extras são escolhidos na janela de ataque.
-4. Use Evoluir para avançar um nível de cada vez, inclusive em outra classe. A comparação mostra os novos máximos; os recursos atuais ficam preservados por padrão.
-5. Em Backups, exporte os personagens com histórico. A importação valida o arquivo e mostra a prévia; identificadores existentes são importados como cópias. O diário permite desfazer a última operação completa.
+4. Use Evoluir para avançar um nível de cada vez, inclusive em outra classe. A comparação mostra os novos máximos; os recursos atuais ficam preservados por padrão. Pendências são avisos: **Evoluir mesmo assim** conclui. **Ver evolução** mostra a trilha do nível 1 ao 20, com o que foi escolhido, o que vem a seguir e a opção de voltar um nível.
+5. Em Backups, exporte os personagens com histórico. A importação valida o arquivo e mostra a prévia; identificadores existentes são importados como cópias. O diário permite desfazer a última operação completa, e o aviso de cada operação também traz **Desfazer**.
+
+### Mexer na ficha
+
+A ficha é de quem joga. Toque em um valor (atributo, Defesa, perícia, PV ou PM máximos, deslocamento, carga) e em **Ajustar valor**, ou abra **Editar ficha → Valores** para ver todos juntos. Digite o total desejado: o app guarda a diferença e continua somando níveis e itens. **Fixar** congela a base do valor; a seta de restaurar volta ao calculado. Editar ficha também muda identidade, história, treinamentos, classe de cada nível, ataques e bônus com nome próprio. Diferenças em relação às regras do livro aparecem como aviso e não impedem salvar.
+
+Em **Meus Poderes**, o repertório fica agrupado por origem e separa o que se usa do que está sempre ativo. **Adicionar à ficha** inclui um poder do livro direto da consulta; **Criar poder personalizado** aceita texto, custo em PM e bônus na ficha. Os detalhes de um poder permitem trocar escolhas, nível e origem ou removê-lo. No Inventário, cada item tem quantidade, cópia e remoção à mão.
+
+A lupa no topo (Ctrl+K ou `/`) busca perícias, ataques, magias, poderes, condições, itens e páginas do livro.
 
 Personagens ficam no perfil deste navegador. Limpar os dados do site remove a base local. A recuperação local mantém cópias anteriores às migrações e fichas arquivadas; o arquivo JSON exportado permite restaurar em outro navegador ou dispositivo.
 
@@ -50,7 +58,7 @@ No celular e em tablets de até 900 px, a barra inferior reúne as cinco áreas 
 
 ## Mapas de campanha
 
-Abra **Mapas** na navegação lateral ou em **Ferramentas → Mapas** no celular. Aethelgard já acompanha o app em 6144 × 4096 pixels, disponível offline após o cache inicial. Explore com scroll, arraste ou pinça; use **Adicionar local** para escolher ícone, categoria, nome e anotações. Os locais podem ser editados, movidos e excluídos.
+Abra **Mapas** na navegação lateral ou em **Ferramentas → Mapas** no celular. Aethelgard já acompanha o app em 6144 × 4096 pixels, disponível offline após o cache inicial. Explore com scroll, arraste ou pinça; use **Adicionar local** para escolher ícone, categoria, nome e anotações. Os locais podem ser editados, movidos e excluídos. Filtre por categoria, ligue ou desligue os nomes e use a **régua** para medir distâncias e estimar a viagem depois de definir a escala do mapa.
 
 Importe outras imagens para criar mapas independentes. Mapas e imagens ficam neste navegador; a tela **Backups e importação** permite exportar e restaurar o atlas em ZIP. Atualizações preservam os dados existentes e não duplicam Aethelgard. Consulte [os fluxos, limites e arquitetura de Mapas](docs/MAPAS.md).
 

@@ -14,6 +14,12 @@ export const atlasMapSchema = z.strictObject({
   notes,
   assetId: id,
   sourceKey: id.optional(),
+  scale: z
+    .strictObject({
+      width: z.number().finite().positive(),
+      unit: z.enum(["km", "leguas", "m"]),
+    })
+    .optional(),
   revision,
   createdAt: date,
   updatedAt: date,

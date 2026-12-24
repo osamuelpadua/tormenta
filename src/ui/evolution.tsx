@@ -336,6 +336,7 @@ export function Evolution({ onClose }: { onClose: () => void }) {
       subtitle={c.name}
       className="evolution-dialog"
       wide
+      keepOpen
       onClose={() => {
         if (!busy) onClose();
       }}
@@ -762,7 +763,7 @@ export function Evolution({ onClose }: { onClose: () => void }) {
                 >
                   <strong>
                     {hasException
-                      ? "Pendências cobertas pela autorização"
+                      ? "Você pode confirmar mesmo com isto pendente"
                       : "O que falta para confirmar"}
                   </strong>
                   <ul>
@@ -788,6 +789,15 @@ export function Evolution({ onClose }: { onClose: () => void }) {
                       )),
                     )}
                   </ul>
+                  {!hasException && !duplicate && (
+                    <button
+                      type="button"
+                      className="button small"
+                      onClick={() => setException("Decisão do jogador")}
+                    >
+                      Evoluir mesmo assim
+                    </button>
+                  )}
                 </div>
               )}
               <section
@@ -847,7 +857,7 @@ export function Evolution({ onClose }: { onClose: () => void }) {
               </details>
               {allIssues.length > 0 && (
                 <details className="evolution-extra">
-                  <summary>Registrar autorização do mestre</summary>
+                  <summary>Anotar autorização do mestre (opcional)</summary>
                   <Field
                     label="Mestre e motivo"
                     hint="A autorização e as pendências ficam registradas na ficha."

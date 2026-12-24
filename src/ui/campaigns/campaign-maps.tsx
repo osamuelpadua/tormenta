@@ -25,6 +25,7 @@ import type {
   CampaignLocation,
 } from "../../sync/types";
 import type { MapAsset } from "../../domain/maps";
+import { SCALE_UNITS, type MapScale } from "../../domain/map-measure";
 import { mapError, useThumbnail } from "../maps/forms";
 import { MapWorkspace } from "../maps/maps";
 import "../maps/maps.css";
@@ -301,6 +302,17 @@ function ShareMapDialog({
   );
 }
 
+const scaleKey = (mapId: string) => `tormenta-map-scale:${mapId}`;
+function loadScale(mapId: string): MapScale | undefined {
+  try {
+    const saved = JSON.parse(localStorage.getItem(scaleKey(mapId)) ?? "null");
+    return saved?.width > 0 && SCALE_UNITS.some((u) => u.id === saved.unit)
+      ? saved
+      : undefined;
+  } catch {
+    return undefined;
+  }
+}
 // A campaign map in the full-screen viewer. The image is downloaded once and
 // kept for offline use; places are read from the synced cache.
 export function CampaignMapScreen({
@@ -328,6 +340,7 @@ export function CampaignMapScreen({
         .toArray(),
     [mapId, accountId],
   );
+  const [scale, setScale] = useState(() => loadScale(mapId));
   const [asset, setAsset] = useState<MapAsset>();
   const [progress, setProgress] = useState<[number, number]>();
   const [error, setError] = useState("");
@@ -401,6 +414,12 @@ export function CampaignMapScreen({
         locations,
         canSecret: master,
         savedMessage: "Local salvo na campanha.",
+        scale,
+        // The server has no field for it: each device keeps its own.
+        saveScale: async (value) => {
+          localStorage.setItem(scaleKey(map.id), JSON.stringify(value));
+          setScale(value);
+        },
         save: (input, previous) =>
           saveCampaignPlace(
             db,

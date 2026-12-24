@@ -1,0 +1,644 @@
+/* What players reach for during a session: resources in sight, quick search,
+   dice, notices with undo and denser lists. Loaded after the other styles. */
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* Resources that follow the player on every screen but the sheet itself. */
+.vitals {
+  display: flex;
+  gap: 8px;
+  flex: none;
+}
+.vital {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  min-height: 44px;
+  padding: 4px 12px;
+  border: 1px solid var(--line-strong);
+  border-radius: 4px;
+  background: #11150fd9;
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
+}
+.vital b {
+  font-size: 19px;
+  font-weight: 650;
+}
+.vital small {
+  color: var(--muted);
+  font-size: 13px;
+}
+.vital svg {
+  flex: none;
+}
+.vital.hp {
+  border-color: var(--danger-border);
+}
+.vital.hp svg {
+  color: var(--red);
+}
+.vital.hp[data-low] {
+  background: #552a2b;
+}
+.vital.mp {
+  border-color: var(--mana-border);
+}
+.vital.mp svg {
+  color: var(--mana);
+}
+.vital.defense svg {
+  color: var(--gold);
+}
+button.vital:hover {
+  border-color: var(--gold);
+}
+
+.app-shell.app-shell:is(
+    [data-view="combat"],
+    [data-view="powers"],
+    [data-view="spells"],
+    [data-view="inventory"]
+  )
+  .page-heading {
+  margin-bottom: 12px;
+}
+.app-shell.app-shell:is(
+    [data-view="combat"],
+    [data-view="powers"],
+    [data-view="spells"],
+    [data-view="inventory"]
+  )
+  .character-banner {
+  position: sticky;
+  top: 8px;
+  z-index: 20;
+  min-height: 0;
+  gap: 14px;
+  margin-bottom: 18px;
+  padding: 8px 14px 8px 18px;
+  background: #191d17f7;
+  box-shadow: 0 8px 22px #0007;
+}
+.app-shell.app-shell:is(
+    [data-view="combat"],
+    [data-view="powers"],
+    [data-view="spells"],
+    [data-view="inventory"]
+  )
+  .character-banner
+  :is(.character-monogram, .character-caption),
+.app-shell.app-shell:is(
+    [data-view="combat"],
+    [data-view="powers"],
+    [data-view="spells"],
+    [data-view="inventory"]
+  )
+  .character-banner::before,
+.app-shell.app-shell:is(
+    [data-view="combat"],
+    [data-view="powers"],
+    [data-view="spells"],
+    [data-view="inventory"]
+  )
+  .character-banner::after {
+  display: none;
+}
+.app-shell.app-shell:is(
+    [data-view="combat"],
+    [data-view="powers"],
+    [data-view="spells"],
+    [data-view="inventory"]
+  )
+  .character-banner
+  h2 {
+  font-size: 19px;
+  line-height: 1.2;
+}
+.app-shell.app-shell:is(
+    [data-view="combat"],
+    [data-view="powers"],
+    [data-view="spells"],
+    [data-view="inventory"]
+  )
+  .character-banner
+  p {
+  margin-top: 2px;
+}
+.app-shell.app-shell:is(
+    [data-view="combat"],
+    [data-view="powers"],
+    [data-view="spells"],
+    [data-view="inventory"]
+  )
+  .character-banner
+  .level-seal {
+  width: auto;
+  height: auto;
+  min-width: 44px;
+  min-height: 44px;
+  margin: 0;
+  padding: 3px 6px;
+}
+.app-shell.app-shell:is(
+    [data-view="combat"],
+    [data-view="powers"],
+    [data-view="spells"],
+    [data-view="inventory"]
+  )
+  .level-seal
+  strong {
+  font-size: 18px;
+}
+.app-shell.app-shell:is(
+    [data-view="combat"],
+    [data-view="powers"],
+    [data-view="spells"],
+    [data-view="inventory"]
+  )
+  .character-menu {
+  position: relative;
+  top: auto;
+  right: auto;
+  transform: none;
+}
+.library-results-heading,
+.app-shell[data-view="inventory"] main [id] {
+  scroll-margin-top: 84px;
+}
+
+/* Quick search */
+.topbar-search {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  min-height: 40px;
+  margin-right: 8px;
+  padding: 0 10px 0 12px;
+  border: 1px solid var(--line-strong);
+  border-radius: 6px;
+  background: var(--surface-inset);
+  color: var(--muted);
+  font-size: 14px;
+}
+.topbar-search:hover {
+  border-color: var(--gold);
+  color: var(--ink);
+}
+.topbar-search svg {
+  flex: none;
+  color: var(--gold);
+}
+kbd {
+  padding: 1px 6px;
+  border: 1px solid var(--line-strong);
+  border-radius: 4px;
+  background: var(--surface-raised);
+  color: var(--muted);
+  font: 600 12px var(--sans);
+}
+.modal.quick-search {
+  width: min(640px, 100vw);
+}
+.quick-search .modal-body {
+  display: flex;
+  flex-direction: column;
+  min-height: min(480px, 60vh);
+}
+.quick-search-field {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 0 14px;
+  border: 1px solid var(--bronze);
+  border-radius: 6px;
+  background: var(--surface-inset);
+  color: var(--gold);
+}
+.quick-search-field:focus-within {
+  border-color: var(--focus);
+}
+.quick-search-field input {
+  flex: 1;
+  min-width: 0;
+  height: 50px;
+  padding: 0;
+  border: 0;
+  outline: 0;
+  background: none;
+  color: var(--ink);
+  font-size: 17px;
+}
+.quick-search-results {
+  display: grid;
+  gap: 2px;
+  margin-top: 12px;
+}
+.quick-search-results > div {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 52px;
+  padding: 6px 12px;
+  border: 1px solid transparent;
+  border-radius: 5px;
+  cursor: pointer;
+}
+.quick-search-results > div[aria-selected="true"] {
+  background: var(--gold-soft);
+  border-color: var(--bronze);
+}
+.quick-search-icon {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 28px;
+  color: var(--gold);
+}
+.quick-search-results strong,
+.quick-search-results small {
+  display: block;
+}
+.quick-search-results small {
+  color: var(--muted);
+  font-size: 13px;
+}
+.quick-search-empty {
+  padding: 18px 12px;
+}
+.quick-search-keys {
+  margin: auto 0 0;
+  padding-top: 14px;
+  color: var(--faint);
+  font-size: 12px;
+}
+
+/* Notices */
+.toast[data-tone="error"] {
+  border-color: var(--danger-border);
+  background: var(--danger-soft);
+}
+.toast[data-tone="error"] > svg {
+  color: var(--danger);
+}
+.toast > svg {
+  flex: none;
+}
+.toast > span {
+  overflow-wrap: anywhere;
+}
+.toast > .toast-action {
+  flex: none;
+  min-height: 34px;
+  align-items: center;
+  padding: 0 12px;
+  border: 1px solid var(--bronze);
+  border-radius: 4px;
+  color: var(--gold-bright);
+  font-weight: 650;
+}
+.toast > .toast-action:hover {
+  background: var(--gold-soft);
+}
+
+/* Dice */
+.dice-digital {
+  margin-bottom: 18px;
+}
+.dice-result {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  margin-bottom: 18px;
+  padding: 12px 18px;
+  border: 1px solid var(--bronze);
+  border-radius: 5px;
+  background: var(--gold-soft);
+}
+.dice-result > strong {
+  color: var(--gold-bright);
+  font: 600 44px/1.1 var(--serif);
+  font-variant-numeric: lining-nums;
+}
+.dice-result small {
+  display: block;
+  color: var(--muted);
+  font-size: 14px;
+}
+.dice-result[data-natural="20"] {
+  border-color: var(--success);
+}
+.dice-result[data-natural="1"] {
+  border-color: var(--danger);
+}
+.dice-types > button {
+  min-width: 47px;
+  width: auto;
+  padding-inline: 8px;
+}
+.die-entry {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: end;
+  gap: 10px;
+}
+
+/* Resource changes */
+.amount-steps {
+  display: flex;
+  gap: 6px;
+  margin-top: 8px;
+}
+.amount-steps button {
+  flex: 1;
+  min-height: 38px;
+  border: 1px solid var(--line-strong);
+  border-radius: 4px;
+  background: var(--surface-raised);
+  color: var(--gold-bright);
+  font-size: 14px;
+  font-weight: 600;
+}
+.amount-steps button:hover {
+  border-color: var(--gold);
+}
+.resource-outcome {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  margin: 14px 0;
+  color: var(--muted);
+  font-size: 16px;
+}
+.resource-outcome strong {
+  color: var(--success);
+  font: 600 27px/1.2 var(--serif);
+}
+.resource-outcome strong[data-down] {
+  color: var(--danger);
+}
+.draft-notice {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 16px;
+}
+.draft-notice p {
+  margin: 0;
+}
+
+/* Skills in two columns: the whole list fits in about one screen. */
+.skills-panel {
+  container-type: inline-size;
+}
+@container (min-width: 290px) {
+  .skill-table {
+    columns: 2;
+    column-gap: 14px;
+  }
+  .skill-table .skill-table-head {
+    display: none;
+  }
+  .skill-table .skill-row {
+    grid-template-columns: minmax(0, 1fr) auto;
+    break-inside: avoid;
+    gap: 6px;
+    padding-inline: 5px;
+  }
+  .skill-table .skill-row > span:first-child {
+    min-width: 0;
+    gap: 6px;
+    text-align: left;
+  }
+  .skill-table .skill-row > span:nth-child(2),
+  .skill-table .skill-row > strong > svg {
+    display: none;
+  }
+}
+@container (min-width: 520px) {
+  .skill-table .skill-row {
+    grid-template-columns: minmax(0, 1fr) 34px 38px;
+  }
+  .skill-table .skill-row > span:nth-child(2) {
+    display: block;
+  }
+}
+.skill-row > span:nth-child(2),
+.table-legend {
+  font-size: 12px;
+}
+
+@media (min-width: 901px) {
+  .topbar {
+    position: sticky;
+    top: 0;
+    z-index: 30;
+  }
+  .app-shell.app-shell:is(
+      [data-view="combat"],
+      [data-view="powers"],
+      [data-view="spells"],
+      [data-view="inventory"]
+    )
+    .character-banner {
+    top: 72px;
+  }
+  .library-results-heading,
+  .app-shell[data-view="inventory"] main [id],
+  .sheet-layout [id] {
+    scroll-margin-top: 150px;
+  }
+}
+@media (max-width: 1150px) {
+  .topbar-search > kbd {
+    display: none;
+  }
+}
+@media (max-width: 900px) {
+  .topbar-search {
+    width: 44px;
+    height: 44px;
+    margin: 0;
+    padding: 0;
+    justify-content: center;
+    border: 0;
+    background: none;
+  }
+  .topbar-search > span,
+  .quick-search-keys {
+    display: none;
+  }
+  .app-shell.app-shell:is(
+      [data-view="combat"],
+      [data-view="powers"],
+      [data-view="spells"],
+      [data-view="inventory"]
+    )
+    .character-banner {
+    top: calc(var(--mobile-header-height) + 4px);
+    gap: 6px;
+    padding: 5px 4px 5px 10px;
+  }
+  .app-shell.app-shell:is(
+      [data-view="combat"],
+      [data-view="powers"],
+      [data-view="spells"],
+      [data-view="inventory"]
+    )
+    .character-banner
+    :is(.level-seal, p) {
+    display: none;
+  }
+  .app-shell.app-shell:is(
+      [data-view="combat"],
+      [data-view="powers"],
+      [data-view="spells"],
+      [data-view="inventory"]
+    )
+    .character-banner
+    h2 {
+    font-size: 16px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .vitals {
+    gap: 5px;
+  }
+  .vital {
+    padding: 4px 8px;
+    gap: 4px;
+  }
+  .vital b {
+    font-size: 17px;
+  }
+  .vital small {
+    font-size: 12px;
+  }
+  .sheet-shortcuts {
+    position: sticky;
+    top: calc(var(--mobile-header-height) + 4px);
+    z-index: 20;
+    box-shadow: 0 8px 18px #0008;
+  }
+  .app-shell .sheet-layout [id] {
+    /* The page already leaves room for the header. */
+    scroll-margin-top: 50px;
+  }
+  .library-results-heading,
+  .app-shell[data-view="inventory"] main [id] {
+    scroll-margin-top: 64px;
+  }
+  .modal.quick-search {
+    width: 100vw;
+  }
+}
+@media (max-width: 360px) {
+  .app-shell.app-shell:is(
+      [data-view="combat"],
+      [data-view="powers"],
+      [data-view="spells"],
+      [data-view="inventory"]
+    )
+    .character-banner
+    .character-banner-title {
+    display: none;
+  }
+  .app-shell.app-shell:is(
+      [data-view="combat"],
+      [data-view="powers"],
+      [data-view="spells"],
+      [data-view="inventory"]
+    )
+    .character-banner {
+    justify-content: space-between;
+  }
+}
+
+/* The master's turn order */
+.initiative-panel {
+  margin-bottom: 20px;
+}
+.initiative-list {
+  display: grid;
+  gap: 6px;
+  margin: 0 0 14px;
+  padding: 0;
+  list-style: none;
+}
+.initiative-list > li {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 7px 8px;
+  border: 1px solid var(--line);
+  border-radius: 5px;
+  background: var(--surface);
+}
+.initiative-list > li[aria-current] {
+  border-color: var(--gold);
+  background: var(--gold-soft);
+}
+.initiative-list > li[data-down] .initiative-name {
+  opacity: 0.6;
+  text-decoration: line-through;
+}
+.initiative-list input {
+  width: 62px;
+  min-height: 40px;
+  padding: 4px;
+  text-align: center;
+}
+.initiative-list .initiative-value {
+  color: var(--gold-bright);
+  font-size: 18px;
+  font-weight: 650;
+}
+.initiative-name {
+  flex: 1;
+  min-width: 0;
+}
+.initiative-name strong {
+  overflow-wrap: anywhere;
+}
+.initiative-name small {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 12px;
+  color: var(--muted);
+  font-size: 13px;
+}
+.initiative-name small svg {
+  vertical-align: -2px;
+}
+.initiative-hp {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+}
+.initiative-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+@media (max-width: 600px) {
+  .initiative-list > li {
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  .initiative-hp {
+    order: 5;
+    width: 100%;
+  }
+  .initiative-hp input {
+    flex: 1;
+  }
+}

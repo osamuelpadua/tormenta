@@ -1247,7 +1247,10 @@ export function execute(original: Character, command: Command): CommandResult {
       command.physicalRolls.length === physicalIndex,
       "Há dados que não pertencem a esta operação.",
     );
-    if (rolls.length) detail += " · Dados físicos informados na mesa.";
+    if (rolls.length)
+      detail += command.physicalRolls.some((r) => r.digital)
+        ? " · Dados rolados no app."
+        : " · Dados físicos informados na mesa.";
   }
   c.revision = original.revision + 1;
   c.updatedAt = timestamp();

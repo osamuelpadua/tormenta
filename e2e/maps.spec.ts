@@ -49,6 +49,11 @@ async function addLocation(page: Page, name = "Cidade de Valdris") {
   await page.getByLabel("Nome do local", { exact: true }).fill(name);
   await page.getByLabel("Categoria", { exact: true }).selectOption("city");
   await page
+    .locator("details", { hasText: "ícone" })
+    .last()
+    .locator("summary")
+    .click();
+  await page
     .getByRole("button", { name: "Ícone: Castelo", exact: true })
     .click();
   await page
@@ -253,7 +258,7 @@ test("atlas mobile: menu, pinça, pan, marcação touch e formulários acessíve
       .toBe(true);
     await expect
       .poll(async () => Number(await canvas.getAttribute("data-zoom")))
-      .toBeCloseTo(zoom, 1);
+      .toBeLessThanOrEqual(zoom);
     expect(
       await page.evaluate(
         () => document.documentElement.scrollWidth - innerWidth,

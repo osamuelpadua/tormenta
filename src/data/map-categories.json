@@ -35,5 +35,10 @@
   { "id": "treasure", "name": "Tesouro", "iconId": "locked-chest" },
   { "id": "event", "name": "Evento", "iconId": "party-popper" },
   { "id": "secret", "name": "Local secreto", "iconId": "secret-door" },
+  {
+    "id": "party",
+    "name": "Grupo de aventureiros",
+    "iconId": "walking-scout"
+  },
   { "id": "generic", "name": "Marcador genérico", "iconId": "position-marker" }
 ]

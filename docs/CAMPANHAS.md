@@ -14,6 +14,8 @@ Cada pessoa pode ter uma conta, guardar fichas na nuvem e jogar em campanhas. Se
 - **Locais**: qualquer participante marca, edita, move e exclui locais visíveis, e o nome de quem marcou aparece nos detalhes. Só mestres criam locais **secretos**, que os jogadores não recebem; **Revelar ao grupo** os torna visíveis a todos. Uma edição feita sobre uma versão antiga é recusada, para não sobrescrever a mudança de outra pessoa. Marcar locais exige conexão.
 - **Experiência**: a ficha mostra o XP e o progresso até o próximo nível, com **Registrar XP** (valores negativos corrigem). Na Mesa, **Conceder XP** dá a mesma quantidade a vários personagens de uma vez; o histórico de cada jogador registra o motivo e o mestre como autor.
 
+A mesa do mestre tem um controle de **iniciativa** com personagens do grupo e adversários, rodadas e PV dos inimigos. Ele fica somente no aparelho do mestre e não é sincronizado.
+
 ## Sincronização
 
 O IndexedDB continua sendo a fonte da interface. `src/sync/sync-engine.ts` troca dados com o servidor em segundo plano:

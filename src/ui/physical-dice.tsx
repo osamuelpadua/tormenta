@@ -1,14 +1,20 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { Check } from "lucide-react";
+import { Check, Dices } from "lucide-react";
 import { execute, type Command } from "../domain/commands";
-import { diceSides, physicalRoll, PhysicalRollRequired } from "../domain/dice";
+import {
+  diceSides,
+  digitalRoll,
+  physicalRoll,
+  PhysicalRollRequired,
+} from "../domain/dice";
 import type { Character, RollResult } from "../domain/types";
 import { Field, Modal } from "./shared";
 
+export type DiceResult = RollResult & { digital?: boolean };
 export type RequestDice = (
   expression: string,
   label: string,
-) => Promise<RollResult | null>;
+) => Promise<DiceResult | null>;
 
 // Evaluates a copy first and asks for every die the command needs, so
 // resources and history are saved only after all results are confirmed.
@@ -33,6 +39,7 @@ export async function prepareCommand(
       prepared.physicalRolls!.push({
         expression: error.expression,
         values: result.dice.flatMap((die) => die.values),
+        ...(result.digital ? { digital: true } : {}),
       });
     }
   }
@@ -45,7 +52,7 @@ export function usePhysicalDice() {
     label: string;
   }>();
   const sequence = useRef(0);
-  const resolver = useRef<((result: RollResult | null) => void) | undefined>(
+  const resolver = useRef<((result: DiceResult | null) => void) | undefined>(
     undefined,
   );
   const requestDice: RequestDice = useCallback((expression, label) => {
@@ -64,7 +71,7 @@ export function usePhysicalDice() {
     },
     [],
   );
-  const finish = (result: RollResult | null) => {
+  const finish = (result: DiceResult | null) => {
     const resolve = resolver.current;
     resolver.current = undefined;
     setPending(undefined);
@@ -85,10 +92,11 @@ function PhysicalDiceModal({
 }: {
   expression: string;
   label: string;
-  onFinish: (result: RollResult | null) => void;
+  onFinish: (result: DiceResult | null) => void;
 }) {
   const sides = diceSides(expression);
   const [values, setValues] = useState(() => sides.map(() => ""));
+  const [digital, setDigital] = useState(false);
   const valid = values.every(
     (value, i) =>
       value.trim() !== "" &&
@@ -105,6 +113,7 @@ function PhysicalDiceModal({
       subtitle="Dados da mesa"
       className="physical-dice-modal"
       onClose={() => onFinish(null)}
+      keepOpen
       footer={
         <>
           <button className="button" onClick={() => onFinish(null)}>
@@ -113,7 +122,7 @@ function PhysicalDiceModal({
           <button
             className="button primary"
             disabled={!result}
-            onClick={() => result && onFinish(result)}
+            onClick={() => result && onFinish({ ...result, digital })}
           >
             <Check size={17} /> Confirmar dados
           </button>
@@ -124,6 +133,17 @@ function PhysicalDiceModal({
         Role <strong>{expression}</strong> na mesa e informe cada dado, sem
         somar os bônus.
       </p>
+      <button
+        type="button"
+        className="button dice-digital"
+        onClick={() => {
+          setValues(digitalRoll(expression).values.map(String));
+          setDigital(true);
+        }}
+      >
+        <Dices size={17} />
+        {digital ? "Rolar de novo no app" : "Sem dados à mão? Rolar no app"}
+      </button>
       <div className="form-grid">
         {sides.map((side, i) => (
           <Field
@@ -138,14 +158,15 @@ function PhysicalDiceModal({
               max={side}
               step={1}
               value={values[i]}
-              autoFocus={i === 0}
-              onChange={(event) =>
+              data-autofocus={i === 0 || undefined}
+              onChange={(event) => {
+                setDigital(false);
                 setValues(
                   values.map((value, index) =>
                     index === i ? event.target.value : value,
                   ),
-                )
-              }
+                );
+              }}
             />
           </Field>
         ))}
@@ -166,8 +187,8 @@ function PhysicalDiceModal({
         </div>
       )}
       <p className="muted">
-        Os valores serão usados no cálculo e no histórico. O app não sorteia os
-        dados.
+        Os valores serão usados no cálculo e no histórico. O app só sorteia
+        quando você pede.
       </p>
     </Modal>
   );

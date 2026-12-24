@@ -4,17 +4,21 @@ import {
   Backpack,
   ChevronDown,
   Coins,
+  Copy,
   FlaskConical,
   Hand,
+  Minus,
   Pencil,
   Plus,
   Search,
   Shield,
   Sparkles,
+  Trash2,
   X,
 } from "lucide-react";
 import { slug } from "../data/rules";
 import { calculate, itemBenefits } from "../domain/calculate";
+import { uid } from "../domain/character";
 import type { Item } from "../domain/types";
 import { itemSource } from "./book-reference";
 import { EntityIcon } from "./entity-icon";
@@ -576,7 +580,7 @@ function ItemSheet({
   onEdit: () => void;
   onUse?: () => void;
 }) {
-  const { commit } = useApp();
+  const { character: c, commit } = useApp();
   const { owner } = useAccess();
   const [busy, setBusy] = useState(false);
   const source = itemSource(item);
@@ -597,6 +601,31 @@ function ItemSheet({
       setBusy(false);
     }
   };
+  const change = async (inventory: Item[], reason: string) => {
+    if (busy) return;
+    setBusy(true);
+    const kept = new Set(inventory.map((i) => i.id));
+    try {
+      await commit({
+        type: "edit",
+        character: {
+          ...c,
+          inventory,
+          attacks: c.attacks.filter((a) => !a.itemId || kept.has(a.itemId)),
+        },
+        reason,
+      });
+    } catch {
+      // commit already reports the reason.
+    } finally {
+      setBusy(false);
+    }
+  };
+  const setQuantity = (quantity: number) =>
+    change(
+      c.inventory.map((i) => (i.id === item.id ? { ...i, quantity } : i)),
+      `${item.name}: ${item.quantity} → ${quantity}`,
+    );
   const stats: [string, ReactNode][] = [];
   if (item.damage) stats.push(["Dano", `${item.damage} ${item.damageType}`]);
   if (item.damage)
@@ -609,7 +638,7 @@ function ItemSheet({
   if (item.hands) stats.push(["Mãos", item.hands === 1 ? "Uma" : "Duas"]);
   if (item.range) stats.push(["Alcance", item.range]);
   stats.push(["Espaços", item.quantity * item.spaces]);
-  if (item.quantity > 1) stats.push(["Quantidade", item.quantity]);
+  if (!owner && item.quantity > 1) stats.push(["Quantidade", item.quantity]);
   if (item.price) stats.push(["Valor", `T$ ${currency(item.price)}`]);
   return (
     <Modal
@@ -660,6 +689,28 @@ function ItemSheet({
           ))}
         </div>
       )}
+      {owner && (
+        <div className="inv-quantity">
+          <span>Quantidade</span>
+          <div className="stepper">
+            <button
+              aria-label="Diminuir quantidade"
+              disabled={busy || item.quantity <= 1}
+              onClick={() => void setQuantity(item.quantity - 1)}
+            >
+              <Minus size={17} />
+            </button>
+            <output>{item.quantity}</output>
+            <button
+              aria-label="Aumentar quantidade"
+              disabled={busy}
+              onClick={() => void setQuantity(item.quantity + 1)}
+            >
+              <Plus size={17} />
+            </button>
+          </div>
+        </div>
+      )}
       {description && <p className="inv-description">{description}</p>}
       {source && (
         <div className="inv-source">
@@ -677,6 +728,45 @@ function ItemSheet({
           <button className="button" onClick={onEdit}>
             <Pencil size={16} />
             Editar item
+          </button>
+          <button
+            className="button"
+            disabled={busy}
+            onClick={() => {
+              const id = uid();
+              void change(
+                [
+                  ...c.inventory,
+                  {
+                    ...structuredClone(item),
+                    id,
+                    state: "carried",
+                    modifiers: item.modifiers.map((m) => ({
+                      ...m,
+                      id: uid(),
+                      sourceId: id,
+                    })),
+                  },
+                ],
+                `Cópia de ${item.name}`,
+              );
+            }}
+          >
+            <Copy size={16} />
+            Duplicar
+          </button>
+          <button
+            className="button danger-text"
+            disabled={busy}
+            onClick={() =>
+              void change(
+                c.inventory.filter((i) => i.id !== item.id),
+                `− ${item.name}`,
+              )
+            }
+          >
+            <Trash2 size={16} />
+            Remover
           </button>
         </div>
       )}

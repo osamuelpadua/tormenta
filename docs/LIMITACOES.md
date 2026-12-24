@@ -54,7 +54,9 @@ Estas são lacunas do aplicativo, não decisões automaticamente transferidas ao
 
 ## Contexto que precisa vir da mesa
 
-O aplicativo controla um personagem. Alvos, Defesa dos adversários, acontecimentos hostis, condição ruim/terrível de concentração, origem de um efeito, iniciativa de terceiros e demais fatos externos precisam ser informados. Decisões do mestre, como concessão de um parceiro circunstancial ou uma exceção personalizada, devem ter motivo e origem identificados.
+O aplicativo controla um personagem. Alvos, Defesa dos adversários, acontecimentos hostis, condição ruim/terrível de concentração, origem de um efeito, iniciativa de terceiros e demais fatos externos precisam ser informados. Decisões do mestre, como concessão de um parceiro circunstancial ou uma exceção personalizada, podem ser anotadas com motivo e origem.
+
+Valores ajustados e poderes personalizados pertencem a quem joga: o app soma o que foi informado e não confere se a mudança segue o livro. O texto de um poder personalizado não gera efeitos automáticos além dos bônus cadastrados nele.
 
 ## Limites da validação atual
 

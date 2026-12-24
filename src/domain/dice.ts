@@ -2,6 +2,8 @@ import type { RollResult } from "./types";
 export interface PhysicalRoll {
   expression: string;
   values: number[];
+  // Rolled by the app at the player's request instead of at the table.
+  digital?: boolean;
 }
 export class PhysicalRollRequired extends Error {
   constructor(
@@ -30,6 +32,13 @@ export function physicalRoll(expression: string, values: number[]): RollResult {
   if (index !== values.length)
     throw new Error("Quantidade de dados incompatível com a expressão.");
   return result;
+}
+export function digitalRoll(expression: string): PhysicalRoll {
+  return {
+    expression,
+    values: diceSides(expression).map((sides) => randomDie(sides)),
+    digital: true,
+  };
 }
 export function randomDie(sides: number): number {
   if (!Number.isInteger(sides) || sides < 2 || sides > 1000)

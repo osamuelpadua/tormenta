@@ -1,10 +1,15 @@
 import { useMemo } from "react";
+import { Plus } from "lucide-react";
+import { learn } from "../domain/creation";
+import { powerChoiceIssue } from "../domain/evolution";
+import { choiceSummary } from "../domain/repertoire";
+import { AcquisitionEditor } from "./powers";
 import { CLASS_MAP } from "../data/rules";
 import type { CatalogEntry } from "../domain/types";
 import { EntityIcon } from "./entity-icon";
 import { Modal, Pill, useApp } from "./shared";
 import { BookEntryButton, EntryReadout } from "./entry-readout";
-import { libraryContext } from "./library-data";
+import { KIND_LABELS, libraryContext } from "./library-data";
 
 export function EntryDetails({
   entry: e,
@@ -17,6 +22,13 @@ export function EntryDetails({
 }) {
   const { character: c, commit } = useApp();
   const relation = useMemo(() => libraryContext(c)(e), [c, e]);
+  const source =
+    relation.sources[0] ??
+    (e.kind === "raceAbility"
+      ? "Raça"
+      : e.kind === "originPower"
+        ? "Origem"
+        : c.levels.at(-1)!.classId);
   const background = (promise: Promise<unknown>) => {
     void promise.catch(() => {});
   };
@@ -26,7 +38,7 @@ export function EntryDetails({
     <Modal
       title={e.name}
       titleIcon={<EntityIcon name={e.name} size={34} />}
-      subtitle={e.group || e.kind}
+      subtitle={e.group || KIND_LABELS[e.kind] || e.kind}
       onClose={close}
       footer={
         <>
@@ -55,9 +67,30 @@ export function EntryDetails({
       </div>
       <EntryReadout entry={e} />
       {relation.status !== "owned" && e.kind !== "classChoice" && onAcquire && (
-        <button className="button primary" onClick={() => onAcquire(e)}>
-          Preparar aquisição
-        </button>
+        <div className="row entry-acquire">
+          <button
+            className="button primary"
+            onClick={() => {
+              const learned = learn(c, e.id, source);
+              // Powers with an inner choice go through the picker.
+              if (powerChoiceIssue(e, learned.acquisitions.at(-1)!))
+                return onAcquire(e);
+              background(
+                commit({
+                  type: "edit",
+                  character: learned,
+                  reason: `+ ${e.name}`,
+                }),
+              );
+            }}
+          >
+            <Plus size={16} />
+            Adicionar à ficha
+          </button>
+          <button className="text-button" onClick={() => onAcquire(e)}>
+            Escolher origem e detalhes
+          </button>
+        </div>
       )}
       {acs.map((a) => (
         <section className="acquisition-detail" key={a.id}>
@@ -65,11 +98,10 @@ export function EntryDetails({
             Aprendido no nível {a.level} ·{" "}
             {CLASS_MAP.get(a.source)?.name ?? a.source}
           </h3>
-          {Object.entries(a.choices).map(([key, value]) => (
-            <p key={key}>
-              <b>{key}:</b> {value}
-            </p>
-          ))}
+          {choiceSummary(a) && <p>{choiceSummary(a)}</p>}
+          {a.choices.acquisitionReason && (
+            <p className="muted">{a.choices.acquisitionReason}</p>
+          )}
           {e.kind === "spell" &&
             a.source === "arcanista" &&
             c.choices.path === "Mago" && (
@@ -105,23 +137,12 @@ export function EntryDetails({
               Reparar engenhoca (1 hora)
             </button>
           )}
-          <button
-            className="text-button danger-text"
-            onClick={() =>
-              background(
-                commit({
-                  type: "edit",
-                  character: {
-                    ...c,
-                    acquisitions: c.acquisitions.filter((x) => x.id !== a.id),
-                  },
-                  reason: `Remoção de aquisição: ${e.name}`,
-                }).then(close),
-              )
-            }
-          >
-            Remover aquisição
-          </button>
+          <AcquisitionEditor
+            acquisition={a}
+            onRemoved={() => {
+              if (acs.length === 1) close();
+            }}
+          />
         </section>
       ))}
     </Modal>

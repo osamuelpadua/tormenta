@@ -455,7 +455,7 @@ test("forma selvagem recalcula a ficha e pode ser desfeita", async ({
     page.locator(".resource-card.mp .resource-value>strong"),
   ).toHaveText(String(c.mp - 6));
   await page.getByRole("button", { name: "Abrir histórico" }).click();
-  await page.getByRole("button", { name: /Desfazer/ }).click();
+  await page.getByRole("button", { name: "Desfazer última operação" }).click();
   await page.keyboard.press("Escape");
   await expect(page.getByText("Médio", { exact: true })).toBeVisible();
   expect(errors).toEqual([]);

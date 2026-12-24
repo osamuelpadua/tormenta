@@ -28,11 +28,13 @@ import {
   slug,
 } from "../data/rules";
 import { calculate } from "../domain/calculate";
+import { digitalRoll } from "../domain/dice";
 import { characterEntries } from "../domain/character";
 import { usageFor } from "../domain/effects";
 import type { CatalogEntry } from "../domain/types";
 import { AttackList, EffectsList, Resources } from "./play";
 import { ExperienceBar } from "./experience";
+import type { EditorTab } from "./editor";
 import { partners, partnerLimit, familiar } from "../domain/partners";
 import { coverageFor } from "../domain/coverage";
 import {
@@ -58,17 +60,24 @@ export function Sheet({
   onEdit,
   onSkill,
   onEvolve,
+  onAdjust,
+  onJourney,
 }: {
   onEvolve?: () => void;
+  // Changes one number of the sheet by its target, e.g. "attribute:for".
+  onAdjust?: (target: string) => void;
+  onJourney?: () => void;
   onResource: (type: "damage" | "hp" | "mp" | "rest") => void;
   onAttack: (id: string) => void;
   onCondition: () => void;
-  onEdit: () => void;
+  onEdit: (tab?: EditorTab) => void;
   onSkill: (id: string) => void;
 }) {
   const { character: c, openEntry } = useApp();
   const { owner } = useAccess();
   const d = calculate(c);
+  const adjust = owner ? onAdjust : undefined;
+  const adjuster = (target: string) => adjust && (() => adjust(target));
   const [query, setQuery] = useState("");
   const [filter, setFilter] = useState("all");
   const skillDefs = [
@@ -109,8 +118,8 @@ export function Sheet({
           </button>
         ))}
       </nav>
-      <Resources onResource={onResource} />
-      <ExperienceBar onEvolve={onEvolve} />
+      <Resources onResource={onResource} onAdjust={adjust} />
+      <ExperienceBar onEvolve={onEvolve} onJourney={onJourney} />
       <div className="attribute-grid">
         {ATTRIBUTES.map((a) => (
           <Calculation
@@ -120,6 +129,7 @@ export function Sheet({
             signed
             compact
             icon={<EntityIcon name={a.name} size={24} />}
+            onAdjust={adjuster(`attribute:${a.id}`)}
           />
         ))}
       </div>
@@ -226,7 +236,10 @@ export function Sheet({
                 Ataques
               </h3>
               {owner && (
-                <button className="text-button" onClick={onEdit}>
+                <button
+                  className="text-button"
+                  onClick={() => onEdit("attacks")}
+                >
                   Configurar
                 </button>
               )}
@@ -246,6 +259,7 @@ export function Sheet({
                   label={SKILLS.find((s) => s.id === id)!.name}
                   value={d.skills[id]}
                   signed
+                  onAdjust={adjuster(`skill:${id}`)}
                 />
                 <button
                   className="icon-button"
@@ -268,7 +282,7 @@ export function Sheet({
               {owner && (
                 <button
                   className="icon-button"
-                  onClick={onEdit}
+                  onClick={() => onEdit("identity")}
                   aria-label="Editar características"
                 >
                   <Pencil size={15} />
@@ -279,13 +293,27 @@ export function Sheet({
               label="Iniciativa"
               value={d.skills.iniciativa}
               signed
+              onAdjust={adjuster("skill:iniciativa")}
             />
-            <Calculation label="Deslocamento" value={d.speed} unit="m" />
+            <Calculation
+              label="Deslocamento"
+              value={d.speed}
+              unit="m"
+              onAdjust={adjuster("speed")}
+            />
+            {(d.rd.total !== 0 || d.rd.components.length > 0) && (
+              <Calculation
+                label="Redução de dano"
+                value={d.rd}
+                onAdjust={adjuster("rd")}
+              />
+            )}
             <Calculation label="Carga" value={d.load} unit=" espaços" />
             <Calculation
               label="Capacidade"
               value={d.capacity}
               unit=" espaços"
+              onAdjust={adjuster("capacity")}
             />
             <dl className="character-details">
               <div>
@@ -376,7 +404,7 @@ export function Sheet({
                 {owner ? "Sua história" : "História"}
               </h3>
               {owner && (
-                <button className="text-button" onClick={onEdit}>
+                <button className="text-button" onClick={() => onEdit("story")}>
                   Editar
                 </button>
               )}
@@ -412,7 +440,9 @@ export function Sheet({
 export function SkillModal({
   skillId,
   onClose,
+  onAdjust,
 }: {
+  onAdjust?: () => void;
   skillId: string;
   onClose: () => void;
 }) {
@@ -421,6 +451,7 @@ export function SkillModal({
   const [bonus, setBonus] = useState(0);
   const [dc, setDC] = useState("");
   const [die, setDie] = useState("");
+  const [digital, setDigital] = useState(false);
   const [underwater, setUnderwater] = useState(false);
   const [attracted, setAttracted] = useState(false);
   const [use, setUse] = useState("");
@@ -464,7 +495,13 @@ export function SkillModal({
                   await commit({
                     type: "roll",
                     expression,
-                    physicalRolls: [{ expression, values: [Number(die)] }],
+                    physicalRolls: [
+                      {
+                        expression,
+                        values: [Number(die)],
+                        ...(digital ? { digital: true } : {}),
+                      },
+                    ],
                     label: `${skill.name}${selectedUse ? `: ${selectedUse.name}` : ""}`,
                     skill: skillId,
                     dc: dc === "" ? undefined : Number(dc),
@@ -515,9 +552,19 @@ export function SkillModal({
       {skill.trained && !trained && (
         <div className="notice danger">
           Esta perícia exige treinamento (p. 114).
+          {owner && onAdjust && (
+            <button className="text-button" onClick={onAdjust}>
+              Marcar como treinada
+            </button>
+          )}
         </div>
       )}
-      <Calculation label={skill.name} value={d.skills[skillId]} signed />
+      <Calculation
+        label={skill.name}
+        value={d.skills[skillId]}
+        signed
+        onAdjust={owner ? onAdjust : undefined}
+      />
       <div className="notice">
         <strong>Role 1d20 na mesa e some {sign(modifier)}.</strong>
         <p>
@@ -525,21 +572,20 @@ export function SkillModal({
           opcional.
         </p>
       </div>
-      <div className="form-grid">
-        <NumberField
-          label="Modificador contextual"
-          value={bonus}
-          onChange={setBonus}
-        />
-        <Field label="Classe de dificuldade">
-          <input
-            type="number"
-            value={dc}
-            onChange={(e) => setDC(e.target.value)}
-            placeholder="Opcional"
-          />
-        </Field>
-      </div>
+      {owner && (
+        <button
+          type="button"
+          className="button dice-digital"
+          disabled={skill.trained && !trained}
+          onClick={() => {
+            setDie(String(digitalRoll("1d20").values[0]));
+            setDigital(true);
+          }}
+        >
+          <Dices size={17} />
+          {digital ? "Rolar de novo no app" : "Rolar no app"}
+        </button>
+      )}
       <Field
         label="Resultado do d20 (opcional)"
         hint="Informe apenas o dado físico, de 1 a 20. O app soma os bônus."
@@ -551,7 +597,10 @@ export function SkillModal({
           max={20}
           step={1}
           value={die}
-          onChange={(event) => setDie(event.target.value)}
+          onChange={(event) => {
+            setDie(event.target.value);
+            setDigital(false);
+          }}
           placeholder="Dado da mesa"
         />
       </Field>
@@ -577,6 +626,21 @@ export function SkillModal({
           )}
         </div>
       )}
+      <div className="form-grid">
+        <NumberField
+          label="Modificador contextual"
+          value={bonus}
+          onChange={setBonus}
+        />
+        <Field label="Classe de dificuldade">
+          <input
+            type="number"
+            value={dc}
+            onChange={(e) => setDC(e.target.value)}
+            placeholder="Opcional"
+          />
+        </Field>
+      </div>
       {skillId === "atletismo" && (
         <Toggle
           label="Natação: aplicar penalidade de armadura"

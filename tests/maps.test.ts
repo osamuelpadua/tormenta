@@ -80,15 +80,13 @@ async function customMap(name = "Meu reino") {
 describe("atlas: migração e mapa padrão", () => {
   it("migra v3 preservando personagens, histórico, configurações e recuperação", async () => {
     const old = new Dexie(db.name);
-    old
-      .version(3)
-      .stores({
-        characters: "id, name, updatedAt",
-        history: "id, characterId, at",
-        settings: "key",
-        commands: "id, characterId",
-        recovery: "id, at",
-      });
+    old.version(3).stores({
+      characters: "id, name, updatedAt",
+      history: "id, characterId, at",
+      settings: "key",
+      commands: "id, characterId",
+      recovery: "id, at",
+    });
     const character = hero();
     const history = {
       id: "event",
@@ -364,7 +362,7 @@ describe("atlas: coordenadas, assets e navegação", () => {
       }
     }
   });
-  it("distribui todos os tiles de Aethelgard e os símbolos das 33 categorias", () => {
+  it("distribui todos os tiles de Aethelgard e os símbolos das 34 categorias", () => {
     expect(manifest.width).toBe(6144);
     expect(manifest.height).toBe(4096);
     expect(tileCoordinates(manifest)).toEqual(manifest.tiles);
@@ -375,8 +373,8 @@ describe("atlas: coordenadas, assets e navegação", () => {
         ),
       ).toBe(true);
     const sprite = readFileSync("public/art/entity-icons.svg", "utf8");
-    expect(categories).toHaveLength(33);
-    expect(new Set(categories.map((category) => category.id)).size).toBe(33);
+    expect(categories).toHaveLength(34);
+    expect(new Set(categories.map((category) => category.id)).size).toBe(34);
     for (const category of categories)
       expect(sprite).toContain(`<symbol id="${category.iconId}"`);
   });

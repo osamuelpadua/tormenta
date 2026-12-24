@@ -1,4 +1,9 @@
-import { useMemo, useState, useLayoutEffect, useRef } from "react";
+import { useEffect, useMemo, useState, useLayoutEffect, useRef } from "react";
+import {
+  clearCreationDraft,
+  loadCreationDraft,
+  saveCreationDraft,
+} from "./creation-draft";
 import { EntityIcon } from "./entity-icon";
 import { readingText } from "./reading-text";
 import {
@@ -623,6 +628,11 @@ const STEPS = [
   "Magias",
   "Revisão",
 ];
+const blankCharacter = (): Character => ({
+  ...emptyCharacter(),
+  hp: 1,
+  choices: { ...emptyCharacter().choices, attributeMethod: "points" },
+});
 export function CharacterWizard({
   onClose,
   onSave,
@@ -632,12 +642,17 @@ export function CharacterWizard({
   onSave: (c: Character) => Promise<void>;
   requestDice: RequestDice;
 }) {
-  const [c, setC] = useState<Character>(() => ({
-    ...emptyCharacter(),
-    hp: 1,
-    choices: { ...emptyCharacter().choices, attributeMethod: "points" },
-  }));
-  const [step, setStep] = useState(0);
+  const [draft] = useState(() => loadCreationDraft(STEPS.length));
+  const [resumed, setResumed] = useState(!!draft);
+  const [c, setC] = useState<Character>(
+    () => draft?.character ?? blankCharacter(),
+  );
+  const [step, setStep] = useState(draft?.step ?? 0);
+  const finished = useRef(false);
+  useEffect(() => {
+    if (finished.current) return;
+    if (step > 0 || c.name.trim()) saveCreationDraft({ character: c, step });
+  }, [c, step]);
   const wizard = useRef<HTMLDivElement>(null);
   useLayoutEffect(() => {
     const root = wizard.current;
@@ -762,6 +777,8 @@ export function CharacterWizard({
         final.choices.reviewedExceptions = v.errors;
       }
       await onSave(final);
+      finished.current = true;
+      clearCreationDraft();
     } catch (e) {
       setError((e as Error).message);
     }
@@ -773,13 +790,14 @@ export function CharacterWizard({
       className="character-wizard"
       onClose={onClose}
       wide
+      keepOpen
       footer={
         <>
           <button
             className="button"
             onClick={() => (step ? setStep(step - 1) : onClose())}
           >
-            <ArrowLeft size={16} />
+            {step > 0 && <ArrowLeft size={16} />}
             {step ? "Voltar" : "Cancelar"}
           </button>
           <span className="muted wizard-step-counter">
@@ -845,6 +863,24 @@ export function CharacterWizard({
             </span>
             <h2>{STEPS[step]}</h2>
           </div>
+          {resumed && (
+            <div className="notice draft-notice" role="status">
+              <p>
+                <strong>Seu rascunho está aqui.</strong> Continue de onde parou.
+              </p>
+              <button
+                className="text-button"
+                onClick={() => {
+                  clearCreationDraft();
+                  setC(blankCharacter());
+                  setStep(0);
+                  setResumed(false);
+                }}
+              >
+                Começar do zero
+              </button>
+            </div>
+          )}
           {error && <ErrorList errors={[error]} />}
           {step === 0 && (
             <>
@@ -853,7 +889,7 @@ export function CharacterWizard({
               </p>
               <Field label="Nome do personagem">
                 <input
-                  autoFocus
+                  data-autofocus
                   value={c.name}
                   onChange={(e) => update({ name: e.target.value })}
                   placeholder="Como começa a sua lenda?"

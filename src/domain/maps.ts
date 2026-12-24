@@ -1,9 +1,13 @@
+import type { MapScale } from "./map-measure";
+
 export interface AtlasMap {
   id: string;
   name: string;
   notes: string;
   assetId: string;
   sourceKey?: string;
+  // Set with the ruler; distances and travel time depend on it.
+  scale?: MapScale;
   revision: number;
   createdAt: string;
   updatedAt: string;

@@ -1,21 +1,20 @@
 import { useState } from "react";
+import { BonusList } from "./adjust";
 import { EntityIcon } from "./entity-icon";
 import { itemSource } from "./book-reference";
 import { BookEntryButton } from "./entry-readout";
-import { Backpack, Coins, Hammer, Pencil, Plus, Trash2 } from "lucide-react";
-import { CATALOG, DAMAGE_TYPES, ENTRY_MAP, newItem, slug } from "../data/rules";
+import { Coins, Minus, Plus } from "lucide-react";
+import { CATALOG, DAMAGE_TYPES, newItem, slug } from "../data/rules";
 import { calculate, itemBenefits } from "../domain/calculate";
-import { ITEM_TEMPLATES, itemFromTemplate, uid } from "../domain/character";
+import { ITEM_TEMPLATES, itemFromTemplate } from "../domain/character";
+import { addSilver, worth } from "../domain/coins";
 import type { DamageType, Item } from "../domain/types";
 import {
   AsyncButton,
-  Calculation,
-  Empty,
   ErrorList,
   Field,
   Modal,
   NumberField,
-  Pill,
   SearchBox,
   Toggle,
   useApp,
@@ -51,7 +50,6 @@ export function ItemModal({
   const [consume, setConsume] = useState(consumeNow);
   const [restore, setRestore] = useState<"hp" | "mp">("hp");
   const [expression, setExpression] = useState("");
-  const [remove, setRemove] = useState(false);
   const set = (partial: Partial<Item>) =>
     setDraft((d) => ({ ...d, ...partial }));
   const buy = (i: Item) => {
@@ -61,17 +59,7 @@ export function ItemModal({
   };
   const save = async () => {
     try {
-      if (remove && item) {
-        await commit({
-          type: "edit",
-          character: {
-            ...c,
-            inventory: c.inventory.filter((i) => i.id !== item.id),
-            attacks: c.attacks.filter((a) => a.itemId !== item.id),
-          },
-          reason: `Item removido: ${item.name}`,
-        });
-      } else if (consume && item) {
+      if (consume && item) {
         await commit({
           type: "consume",
           itemId: item.id,
@@ -140,13 +128,11 @@ export function ItemModal({
           </button>
           {stage === "edit" && (
             <AsyncButton action={save}>
-              {remove
-                ? "Remover item"
-                : consume
-                  ? "Consumir item"
-                  : mode === "craft"
-                    ? "Fabricar"
-                    : "Salvar item"}
+              {consume
+                ? "Consumir item"
+                : mode === "craft"
+                  ? "Fabricar"
+                  : "Salvar item"}
             </AsyncButton>
           )}
         </>
@@ -417,68 +403,17 @@ export function ItemModal({
                 }
               />
             </Field>
-            {draft.modifiers.map((m, index) => (
-              <div className="modifier-row" key={m.id}>
-                <input
-                  aria-label="Valor afetado pelo item"
-                  value={m.target}
-                  placeholder="skill:furtividade"
-                  onChange={(e) =>
-                    set({
-                      modifiers: draft.modifiers.map((x, i) =>
-                        i === index ? { ...x, target: e.target.value } : x,
-                      ),
-                    })
-                  }
-                />
-                <input
-                  aria-label="Bônus do item"
-                  type="number"
-                  value={m.value}
-                  onChange={(e) =>
-                    set({
-                      modifiers: draft.modifiers.map((x, i) =>
-                        i === index
-                          ? { ...x, value: Number(e.target.value) }
-                          : x,
-                      ),
-                    })
-                  }
-                />
-                <button
-                  className="icon-button"
-                  aria-label="Remover modificador"
-                  onClick={() =>
-                    set({
-                      modifiers: draft.modifiers.filter((x) => x.id !== m.id),
-                    })
-                  }
-                >
-                  <Trash2 size={15} />
-                </button>
-              </div>
-            ))}
-            <button
-              className="button small"
-              onClick={() =>
-                set({
-                  modifiers: [
-                    ...draft.modifiers,
-                    {
-                      id: uid(),
-                      label: draft.name,
-                      target: "defense",
-                      value: 0,
-                      source: "item",
-                      sourceId: draft.id,
-                    },
-                  ],
-                })
-              }
-            >
-              <Plus size={15} />
-              Modificador do item
-            </button>
+            <h4>Bônus que o item concede</h4>
+            <BonusList
+              character={c}
+              modifiers={draft.modifiers}
+              onChange={(modifiers) => set({ modifiers })}
+              create={() => ({
+                label: draft.name,
+                source: "item",
+                sourceId: draft.id,
+              })}
+            />
           </details>
           <Field label="Descrição e observações">
             <textarea
@@ -556,10 +491,7 @@ export function ItemModal({
               <Toggle
                 label="Consumir uma unidade agora (ação padrão)"
                 checked={consume}
-                onChange={(v) => {
-                  setConsume(v);
-                  setRemove(false);
-                }}
+                onChange={setConsume}
               />
               {consume && (
                 <div className="form-grid">
@@ -583,14 +515,6 @@ export function ItemModal({
                   </Field>
                 </div>
               )}
-              <Toggle
-                label="Remover este item do inventário"
-                checked={remove}
-                onChange={(v) => {
-                  setRemove(v);
-                  setConsume(false);
-                }}
-              />
             </>
           )}
         </>
@@ -601,6 +525,7 @@ export function ItemModal({
 export function CoinsModal({ onClose }: { onClose: () => void }) {
   const { character: c, commit } = useApp();
   const [coins, setCoins] = useState(c.coins);
+  const [amount, setAmount] = useState(0);
   const [reason, setReason] = useState("");
   const [error, setError] = useState("");
   return (
@@ -615,12 +540,10 @@ export function CoinsModal({ onClose }: { onClose: () => void }) {
           <AsyncButton
             action={async () => {
               try {
-                if (!reason.trim())
-                  throw new Error("Informe a origem da alteração.");
                 await commit({
                   type: "edit",
                   character: { ...c, coins },
-                  reason: `Tibares: ${reason}`,
+                  reason: `Tibares: T$ ${currency(worth(c.coins))} → T$ ${currency(worth(coins))}${reason.trim() ? ` · ${reason.trim()}` : ""}`,
                 });
                 onClose();
               } catch (e) {
@@ -634,6 +557,34 @@ export function CoinsModal({ onClose }: { onClose: () => void }) {
       }
     >
       <ErrorList errors={error ? [error] : []} />
+      <div className="coin-quick">
+        <NumberField
+          label="Ganhar ou gastar (T$)"
+          value={amount}
+          min={0}
+          step={0.1}
+          autoFocus
+          onChange={setAmount}
+        />
+        <button
+          type="button"
+          className="button"
+          disabled={!(amount > 0)}
+          onClick={() => setCoins(addSilver(coins, amount))}
+        >
+          <Plus size={16} />
+          Ganhar
+        </button>
+        <button
+          type="button"
+          className="button"
+          disabled={!(amount > 0) || amount > worth(coins)}
+          onClick={() => setCoins(addSilver(coins, -amount))}
+        >
+          <Minus size={16} />
+          Gastar
+        </button>
+      </div>
       <div className="form-grid">
         {(["to", "ts", "tc"] as const).map((k) => (
           <NumberField
@@ -652,10 +603,9 @@ export function CoinsModal({ onClose }: { onClose: () => void }) {
         ))}
       </div>
       <p className="notice">
-        1 TO = 10 T$ · 1 T$ = 10 TC. Total: T${" "}
-        {currency(coins.to * 10 + coins.ts + coins.tc / 10)}.
+        1 TO = 10 T$ · 1 T$ = 10 TC. Total: T$ {currency(worth(coins))}.
       </p>
-      <Field label="Origem / motivo">
+      <Field label="Anotação (opcional)">
         <input
           value={reason}
           onChange={(e) => setReason(e.target.value)}
